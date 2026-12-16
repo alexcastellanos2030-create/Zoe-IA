@@ -54,6 +54,20 @@
     .btn-amber { background: var(--amber); color: #451a03; }
     .btn-red { background: var(--red); color: #fff; }
     .btn-ghost { background: #1f2937; color: var(--text); }
+    .portal-switcher {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px;
+    }
+    .portal-tab {
+      padding: 12px 14px; border-radius: 10px; border: 1px solid #374151;
+      background: #030712; color: var(--muted); font-weight: 700; cursor: pointer;
+      text-align: center; font-size: 0.92rem; transition: 0.15s;
+    }
+    .portal-tab.active-login {
+      background: #064e3b; border-color: #10b981; color: #a7f3d0;
+    }
+    .portal-tab.active-register {
+      background: #083344; border-color: #06b6d4; color: #a5f3fc;
+    }
     .hidden { display: none !important; }
     .badge {
       display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 0.75rem; font-weight: 700;
@@ -111,72 +125,145 @@
   </div>
 
   <div class="container">
-    <!-- VISTA 1: SOLO PORTAL DE ACCESO Y REGISTRO (SEPARADO DEL PANEL) -->
+    <!-- DOS PORTALES SEPARADOS: ENTRADA DE USUARIO Y REGISTRO DE USUARIO -->
     <div id="viewAuth" class="box">
-      <h2>Acceso y Registro de Usuario</h2>
-      <p style="color:var(--muted); font-size:0.88rem; margin-top:-6px;">
-        Ingresa tu cédula. Si estás autorizado, tus datos se reconocerán automáticamente y registrarás tu clave en tu primera entrada.
-      </p>
-
-      <div class="grid-2">
-        <div>
-          <label>Número de Cédula (sin puntos ni guiones)</label>
-          <input id="inCedula" type="text" placeholder="Ej: 10433935" oninput="onCedulaInput()" />
-        </div>
-        <div>
-          <label>Nombre y Apellido</label>
-          <input id="inName" type="text" readonly placeholder="Se completa al reconocer cédula" />
-        </div>
-        <div>
-          <label>Correo Electrónico</label>
-          <input id="inEmail" type="email" readonly placeholder="Se completa al reconocer cédula" />
-        </div>
-        <div>
-          <label>Nivel / Modo Asignado</label>
-          <input id="inMode" type="text" readonly placeholder="Se completa al reconocer cédula" />
-        </div>
-        <div>
-          <label id="lblPass1">Registra tu clave (primera entrada) / Ingresa tu clave</label>
-          <input id="inPass1" type="password" placeholder="Escribe tu clave de acceso" />
-        </div>
-        <div id="boxPass2">
-          <label>Confirma tu clave</label>
-          <input id="inPass2" type="password" placeholder="Repite tu clave para confirmar" />
-        </div>
+      <div class="portal-switcher">
+        <button id="tabLogin" type="button" class="portal-tab active-login" onclick="switchPortal('login')">
+          PORTAL 1: ENTRADA DE USUARIO
+        </button>
+        <button id="tabRegister" type="button" class="portal-tab" onclick="switchPortal('register')">
+          PORTAL 2: REGISTRO DE USUARIO
+        </button>
       </div>
 
-      <!-- Verificación de 8 dígitos para el Titular (reemplaza huella/facial/voz) -->
-      <div id="owner8Box" class="box hidden" style="margin-top:14px; background:#030712; border-color:#06b6d4;">
-        <h3 style="color:var(--cyan); font-size:0.98rem;">Verificación de Titular — Código de 8 Dígitos</h3>
-        <p style="font-size:0.84rem; color:var(--muted); margin:4px 0 10px;">
-          Código dinámico generado para esta sesión: <strong id="generated8Code" style="color:#34d399; font-size:1.1rem; letter-spacing:2px;">--------</strong>
+      <!-- PORTAL 1: ENTRADA DE USUARIO -->
+      <div id="portalLogin">
+        <h2>Entrada de Usuario</h2>
+        <p style="color:var(--muted); font-size:0.88rem; margin-top:-6px;">
+          Ingresa tu cédula y tu clave registrada para acceder a tu panel de Zoe.
         </p>
+
         <div class="grid-2">
           <div>
-            <label>Digita el código de 8 dígitos</label>
-            <input id="in8Code" type="text" maxlength="8" placeholder="Ingresa los 8 dígitos" />
+            <label>Número de Cédula (sin puntos ni guiones)</label>
+            <input id="loginCedula" type="text" placeholder="Ej: 10433935" oninput="onCedulaLookup('login')" />
           </div>
           <div>
-            <label>Serial Matriz del Titular</label>
-            <input id="inSerialMatriz" type="password" placeholder="Serial Matriz de seguridad" />
+            <label>Nombre y Apellido</label>
+            <input id="loginName" type="text" readonly placeholder="Se completa al reconocer cédula" />
           </div>
+          <div>
+            <label>Correo Electrónico</label>
+            <input id="loginEmail" type="email" readonly placeholder="Se completa al reconocer cédula" />
+          </div>
+          <div>
+            <label>Nivel / Modo Asignado</label>
+            <input id="loginMode" type="text" readonly placeholder="Se completa al reconocer cédula" />
+          </div>
+          <div style="grid-column: 1 / -1;">
+            <label>Tu Clave Registrada</label>
+            <input id="loginPass" type="password" placeholder="Escribe tu clave de acceso" />
+          </div>
+        </div>
+
+        <!-- Verificación de 8 dígitos para el Titular -->
+        <div id="loginOwner8Box" class="box hidden" style="margin-top:14px; background:#030712; border-color:#06b6d4;">
+          <h3 style="color:var(--cyan); font-size:0.98rem;">Verificación de Titular — Código de 8 Dígitos</h3>
+          <p style="font-size:0.84rem; color:var(--muted); margin:4px 0 10px;">
+            Código dinámico generado para esta sesión: <strong id="loginGenerated8Code" style="color:#34d399; font-size:1.1rem; letter-spacing:2px;">--------</strong>
+          </p>
+          <div class="grid-2">
+            <div>
+              <label>Digita el código de 8 dígitos</label>
+              <input id="login8Code" type="text" maxlength="8" placeholder="Ingresa los 8 dígitos" />
+            </div>
+            <div>
+              <label>Serial Matriz del Titular</label>
+              <input id="loginSerialMatriz" type="password" placeholder="Serial Matriz de seguridad" />
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-top:14px; display:flex; align-items:center; gap:8px;">
+          <input id="loginTerms" type="checkbox" style="width:auto;" />
+          <label for="loginTerms" style="margin:0; cursor:pointer;">
+            Acepto los Términos y Condiciones de uso, trazabilidad y seguridad de Zoe.
+          </label>
+        </div>
+
+        <div style="margin-top:14px; display:flex; gap:10px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-primary" onclick="handleLogin()">Entrar al sistema</button>
         </div>
       </div>
 
-      <div style="margin-top:14px; display:flex; align-items:center; gap:8px;">
-        <input id="chkTerms" type="checkbox" style="width:auto;" />
-        <label for="chkTerms" style="margin:0; cursor:pointer;">
-          Acepto los Términos y Condiciones de uso, trazabilidad y seguridad de Zoe.
-        </label>
+      <!-- PORTAL 2: REGISTRO DE USUARIO -->
+      <div id="portalRegister" class="hidden">
+        <h2>Registro de Usuario</h2>
+        <p style="color:var(--muted); font-size:0.88rem; margin-top:-6px;">
+          Valida tu cédula autorizada y registra tu clave de acceso en tu primera entrada.
+        </p>
+
+        <div class="grid-2">
+          <div>
+            <label>Número de Cédula (sin puntos ni guiones)</label>
+            <input id="regCedula" type="text" placeholder="Ej: 279276795 o 33323644" oninput="onCedulaLookup('register')" />
+          </div>
+          <div>
+            <label>Nombre y Apellido</label>
+            <input id="regName" type="text" readonly placeholder="Se completa al reconocer cédula" />
+          </div>
+          <div>
+            <label>Correo Electrónico</label>
+            <input id="regEmail" type="email" readonly placeholder="Se completa al reconocer cédula" />
+          </div>
+          <div>
+            <label>Nivel / Modo Asignado</label>
+            <input id="regMode" type="text" readonly placeholder="Se completa al reconocer cédula" />
+          </div>
+          <div>
+            <label>Crea tu clave de acceso</label>
+            <input id="regPass1" type="password" placeholder="Escribe tu nueva clave (mín. 4 caracteres)" />
+          </div>
+          <div>
+            <label>Confirma tu clave de acceso</label>
+            <input id="regPass2" type="password" placeholder="Repite tu nueva clave para confirmar" />
+          </div>
+        </div>
+
+        <!-- Verificación de 8 dígitos para el Titular -->
+        <div id="regOwner8Box" class="box hidden" style="margin-top:14px; background:#030712; border-color:#06b6d4;">
+          <h3 style="color:var(--cyan); font-size:0.98rem;">Verificación de Titular — Código de 8 Dígitos</h3>
+          <p style="font-size:0.84rem; color:var(--muted); margin:4px 0 10px;">
+            Código dinámico generado para esta sesión: <strong id="regGenerated8Code" style="color:#34d399; font-size:1.1rem; letter-spacing:2px;">--------</strong>
+          </p>
+          <div class="grid-2">
+            <div>
+              <label>Digita el código de 8 dígitos</label>
+              <input id="reg8Code" type="text" maxlength="8" placeholder="Ingresa los 8 dígitos" />
+            </div>
+            <div>
+              <label>Serial Matriz del Titular</label>
+              <input id="regSerialMatriz" type="password" placeholder="Serial Matriz de seguridad" />
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-top:14px; display:flex; align-items:center; gap:8px;">
+          <input id="regTerms" type="checkbox" style="width:auto;" />
+          <label for="regTerms" style="margin:0; cursor:pointer;">
+            Acepto los Términos y Condiciones de uso, trazabilidad y seguridad de Zoe.
+          </label>
+        </div>
+
+        <div style="margin-top:14px; display:flex; gap:10px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-cyan" onclick="handleRegister()">Registrar clave y entrar</button>
+        </div>
       </div>
 
-      <div style="margin-top:14px; display:flex; gap:10px; flex-wrap:wrap;">
-        <button class="btn btn-primary" onclick="handleLogin()">Confirmar clave y entrar</button>
-      </div>
       <div id="authMsg"></div>
     </div>
 
-    <!-- VISTA 2: PANEL INTERNO (OCULTO HASTA INICIAR SESIÓN) -->
+    <!-- VISTA INTERNA (OCULTA HASTA INICIAR SESIÓN) -->
     <div id="viewDashboard" class="hidden">
       <div class="box">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
@@ -242,7 +329,7 @@
         <div id="chatBox" class="chat-box"></div>
         <div style="display:flex; gap:8px;">
           <input id="chatInput" type="text" placeholder="Escribe un mensaje en el canal de Zoe..." onkeydown="if(event.key==='Enter') sendMessage()" />
-          <button class="btn btn-cyan" onclick="sendMessage()">Enviar</button>
+          <button type="button" class="btn btn-cyan" onclick="sendMessage()">Enviar</button>
         </div>
       </div>
     </div>
@@ -256,14 +343,31 @@
 
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-    let recognizedUser = null;
+    let activePortal = "login";
+    let recognizedLoginUser = null;
+    let recognizedRegUser = null;
     let currentUser = null;
     let dynamic8Code = "";
-    let allUsersCache = [];
+
+    function switchPortal(mode) {
+      activePortal = mode;
+      document.getElementById("authMsg").innerHTML = "";
+      const isLogin = mode === "login";
+      document.getElementById("portalLogin").classList.toggle("hidden", !isLogin);
+      document.getElementById("portalRegister").classList.toggle("hidden", isLogin);
+      document.getElementById("tabLogin").className = isLogin ? "portal-tab active-login" : "portal-tab";
+      document.getElementById("tabRegister").className = !isLogin ? "portal-tab active-register" : "portal-tab";
+      if (isLogin) {
+        onCedulaLookup("login");
+      } else {
+        onCedulaLookup("register");
+      }
+    }
 
     function generate8Digits() {
       dynamic8Code = Math.floor(10000000 + Math.random() * 90000000).toString();
-      document.getElementById("generated8Code").textContent = dynamic8Code;
+      document.getElementById("loginGenerated8Code").textContent = dynamic8Code;
+      document.getElementById("regGenerated8Code").textContent = dynamic8Code;
     }
 
     function showAuthAlert(msg, type = "info") {
@@ -272,13 +376,21 @@
       el.innerHTML = `<div class="${cls}">${msg}</div>`;
     }
 
-    async function onCedulaInput() {
-      const ced = document.getElementById("inCedula").value.trim();
-      recognizedUser = null;
-      document.getElementById("inName").value = "";
-      document.getElementById("inEmail").value = "";
-      document.getElementById("inMode").value = "";
-      document.getElementById("owner8Box").classList.add("hidden");
+    async function onCedulaLookup(mode) {
+      const isLogin = mode === "login";
+      const ced = document.getElementById(isLogin ? "loginCedula" : "regCedula").value.trim();
+      const nameEl = document.getElementById(isLogin ? "loginName" : "regName");
+      const emailEl = document.getElementById(isLogin ? "loginEmail" : "regEmail");
+      const modeEl = document.getElementById(isLogin ? "loginMode" : "regMode");
+      const box8El = document.getElementById(isLogin ? "loginOwner8Box" : "regOwner8Box");
+
+      if (isLogin) recognizedLoginUser = null;
+      else recognizedRegUser = null;
+
+      nameEl.value = "";
+      emailEl.value = "";
+      modeEl.value = "";
+      box8El.classList.add("hidden");
 
       if (ced.length < 6) return;
 
@@ -293,107 +405,131 @@
         return;
       }
 
-      recognizedUser = data;
-      document.getElementById("inName").value = data.full_name || "";
-      document.getElementById("inEmail").value = data.email || "";
-      document.getElementById("inMode").value = data.approved_mode || data.requested_mode || "Premium Pro";
+      if (isLogin) recognizedLoginUser = data;
+      else recognizedRegUser = data;
 
-      if (data.password_set && data.password_hash) {
-        document.getElementById("lblPass1").textContent = "Ingresa tu clave registrada";
-        document.getElementById("boxPass2").classList.add("hidden");
-      } else {
-        document.getElementById("lblPass1").textContent = "Registra tu clave nueva (primera entrada)";
-        document.getElementById("boxPass2").classList.remove("hidden");
-      }
+      nameEl.value = data.full_name || "";
+      emailEl.value = data.email || "";
+      modeEl.value = data.approved_mode || data.requested_mode || "Premium Pro";
 
       if (ced === OWNER_CEDULA) {
         generate8Digits();
-        document.getElementById("owner8Box").classList.remove("hidden");
+        box8El.classList.remove("hidden");
       }
 
-      showAuthAlert(`Usuario reconocido: ${data.full_name} (${data.role_title || data.approved_mode}).`, "ok");
+      if (isLogin && (!data.password_set || !data.password_hash)) {
+        showAuthAlert(`Usuario reconocido (${data.full_name}), pero aún no ha registrado su clave. Usa el Portal 2: Registro de Usuario.`, "info");
+      } else {
+        showAuthAlert(`Usuario reconocido: ${data.full_name} (${data.role_title || data.approved_mode}).`, "ok");
+      }
+    }
+
+    function validateOwner8(ced, codeId, serialId) {
+      if (ced !== OWNER_CEDULA) return true;
+      const c8 = document.getElementById(codeId).value.trim();
+      const ser = document.getElementById(serialId).value.trim();
+      if (c8 !== dynamic8Code) {
+        showAuthAlert("El código de 8 dígitos no coincide. Verifica el número mostrado en pantalla.", "err");
+        return false;
+      }
+      if (ser !== OWNER_SERIAL) {
+        showAuthAlert("Serial Matriz del Titular incorrecto.", "err");
+        return false;
+      }
+      return true;
     }
 
     async function handleLogin() {
-      const ced = document.getElementById("inCedula").value.trim();
-      const p1 = document.getElementById("inPass1").value;
-      const p2 = document.getElementById("inPass2").value;
-      const terms = document.getElementById("chkTerms").checked;
+      const ced = document.getElementById("loginCedula").value.trim();
+      const pass = document.getElementById("loginPass").value;
+      const terms = document.getElementById("loginTerms").checked;
 
-      if (!recognizedUser || recognizedUser.cedula !== ced) {
-        showAuthAlert("Ingresa una cédula válida y autorizada antes de continuar.", "err");
+      if (!recognizedLoginUser || recognizedLoginUser.cedula !== ced) {
+        showAuthAlert("Ingresa una cédula válida y autorizada para entrar.", "err");
         return;
       }
       if (!terms) {
         showAuthAlert("Debes aceptar los Términos y Condiciones para ingresar.", "err");
         return;
       }
-      if (!p1 || p1.length < 4) {
-        showAuthAlert("Ingresa una clave de al menos 4 caracteres.", "err");
+      if (!recognizedLoginUser.password_set || !recognizedLoginUser.password_hash) {
+        showAuthAlert("Esta cédula aún no tiene clave registrada. Cambia a Portal 2: Registro de Usuario.", "err");
         return;
       }
-
-      if (ced === OWNER_CEDULA) {
-        const c8 = document.getElementById("in8Code").value.trim();
-        const ser = document.getElementById("inSerialMatriz").value.trim();
-        if (c8 !== dynamic8Code) {
-          showAuthAlert("El código de 8 dígitos no coincide. Verifica el número mostrado en pantalla.", "err");
-          return;
-        }
-        if (ser !== OWNER_SERIAL) {
-          showAuthAlert("Serial Matriz del Titular incorrecto.", "err");
-          return;
-        }
+      if (!pass || btoa(pass) !== recognizedLoginUser.password_hash) {
+        showAuthAlert("Clave incorrecta. Verifica tu clave o usa el Portal 2 para registrarla.", "err");
+        return;
       }
-
-      if (!recognizedUser.enabled && ced !== OWNER_CEDULA) {
+      if (!validateOwner8(ced, "login8Code", "loginSerialMatriz")) return;
+      if (!recognizedLoginUser.enabled && ced !== OWNER_CEDULA) {
         showAuthAlert("Tu acceso está actualmente en estado OFF. Solicita activación al Titular.", "err");
         return;
       }
 
       const deviceInfo = navigator.userAgent.includes("Mobile") ? "Móvil / Android-iOS" : "Laptop / PC Escritorio";
+      const { data: updated } = await sb
+        .from("zoe_users")
+        .update({
+          terms_accepted: true,
+          device_info: deviceInfo,
+          last_seen: new Date().toISOString()
+        })
+        .eq("cedula", ced)
+        .select()
+        .single();
 
-      if (!recognizedUser.password_set || !recognizedUser.password_hash) {
-        if (p1 !== p2) {
-          showAuthAlert("Las dos claves ingresadas no coinciden.", "err");
-          return;
-        }
-        const { data: updated, error } = await sb
-          .from("zoe_users")
-          .update({
-            password_hash: btoa(p1),
-            password_set: true,
-            terms_accepted: true,
-            device_info: deviceInfo,
-            last_seen: new Date().toISOString()
-          })
-          .eq("cedula", ced)
-          .select()
-          .single();
+      currentUser = updated || recognizedLoginUser;
+      openDashboard();
+    }
 
-        if (error) {
-          showAuthAlert("Error al guardar tu clave en Supabase: " + error.message, "err");
-          return;
-        }
-        currentUser = updated;
-      } else {
-        if (btoa(p1) !== recognizedUser.password_hash) {
-          showAuthAlert("Clave incorrecta. Intenta nuevamente.", "err");
-          return;
-        }
-        const { data: updated } = await sb
-          .from("zoe_users")
-          .update({
-            terms_accepted: true,
-            device_info: deviceInfo,
-            last_seen: new Date().toISOString()
-          })
-          .eq("cedula", ced)
-          .select()
-          .single();
-        currentUser = updated || recognizedUser;
+    async function handleRegister() {
+      const ced = document.getElementById("regCedula").value.trim();
+      const p1 = document.getElementById("regPass1").value;
+      const p2 = document.getElementById("regPass2").value;
+      const terms = document.getElementById("regTerms").checked;
+
+      if (!recognizedRegUser || recognizedRegUser.cedula !== ced) {
+        showAuthAlert("Ingresa una cédula válida y autorizada para registrar tu clave.", "err");
+        return;
+      }
+      if (!terms) {
+        showAuthAlert("Debes aceptar los Términos y Condiciones para continuar.", "err");
+        return;
+      }
+      if (!p1 || p1.length < 4) {
+        showAuthAlert("Ingresa una clave de al menos 4 caracteres.", "err");
+        return;
+      }
+      if (p1 !== p2) {
+        showAuthAlert("Las dos claves ingresadas no coinciden.", "err");
+        return;
+      }
+      if (!validateOwner8(ced, "reg8Code", "regSerialMatriz")) return;
+      if (!recognizedRegUser.enabled && ced !== OWNER_CEDULA) {
+        showAuthAlert("Tu acceso está actualmente en estado OFF. Solicita activación al Titular.", "err");
+        return;
       }
 
+      const deviceInfo = navigator.userAgent.includes("Mobile") ? "Móvil / Android-iOS" : "Laptop / PC Escritorio";
+      const { data: updated, error } = await sb
+        .from("zoe_users")
+        .update({
+          password_hash: btoa(p1),
+          password_set: true,
+          terms_accepted: true,
+          device_info: deviceInfo,
+          last_seen: new Date().toISOString()
+        })
+        .eq("cedula", ced)
+        .select()
+        .single();
+
+      if (error) {
+        showAuthAlert("Error al guardar tu clave en Supabase: " + error.message, "err");
+        return;
+      }
+
+      currentUser = updated;
       openDashboard();
     }
 
@@ -421,11 +557,15 @@
 
     function logout() {
       currentUser = null;
-      recognizedUser = null;
-      document.getElementById("inPass1").value = "";
-      document.getElementById("inPass2").value = "";
-      document.getElementById("in8Code").value = "";
-      document.getElementById("inSerialMatriz").value = "";
+      recognizedLoginUser = null;
+      recognizedRegUser = null;
+      document.getElementById("loginPass").value = "";
+      document.getElementById("regPass1").value = "";
+      document.getElementById("regPass2").value = "";
+      document.getElementById("login8Code").value = "";
+      document.getElementById("loginSerialMatriz").value = "";
+      document.getElementById("reg8Code").value = "";
+      document.getElementById("regSerialMatriz").value = "";
       document.getElementById("authMsg").innerHTML = "";
       document.getElementById("viewDashboard").classList.add("hidden");
       document.getElementById("btnLogout").classList.add("hidden");
@@ -435,7 +575,6 @@
     async function loadAllUsers() {
       const { data, error } = await sb.from("zoe_users").select("*").order("cedula", { ascending: true });
       if (error || !data) return;
-      allUsersCache = data;
 
       const exonerados = data.filter(u => u.exonerated);
       const activos = data.filter(u => u.enabled);
@@ -471,7 +610,7 @@
             <div style="display:flex; align-items:center; gap:8px;">
               <span class="badge ${u.enabled ? "badge-on" : "badge-off"}">${u.enabled ? "ON" : "OFF"}</span>
               ${u.cedula !== OWNER_CEDULA ? `
-                <button class="btn ${u.enabled ? "btn-red" : "btn-primary"}" style="padding:6px 10px; font-size:0.78rem;"
+                <button type="button" class="btn ${u.enabled ? "btn-red" : "btn-primary"}" style="padding:6px 10px; font-size:0.78rem;"
                   onclick="toggleUser('${u.cedula}', ${!u.enabled})">
                   Cambiar a ${u.enabled ? "OFF" : "ON"}
                 </button>` : `<span class="badge badge-mode">TITULAR</span>`}
@@ -532,7 +671,6 @@
       await loadMessages();
     }
 
-    // Suscripción en tiempo real a zoe_users y zoe_messages
     sb.channel("zoe-realtime")
       .on("postgres_changes", { event: "*", schema: "public", table: "zoe_users" }, () => {
         if (currentUser && currentUser.cedula === OWNER_CEDULA) loadAllUsers();
