@@ -46,9 +46,9 @@
     input::placeholder, textarea::placeholder { color: #6b7280; }
     input[readonly] { background: #0f172a; color: #93c5fd; border-color: #1e3a8a; }
     .pass-wrap { position: relative; display: flex; align-items: center; }
-    .pass-wrap input { padding-right: 76px; }
+    .pass-wrap input { padding-right: 78px; }
     .eye-btn {
-      position: absolute; right: 6px; padding: 5px 9px; border-radius: 6px;
+      position: absolute; right: 6px; padding: 5px 10px; border-radius: 6px;
       border: 1px solid #374151; background: #111827; color: #e5e7eb;
       font-size: 0.75rem; font-weight: 700; cursor: pointer;
     }
@@ -120,7 +120,6 @@
     }
     .user-meta strong { color: var(--text); }
 
-    /* Chat Zoe */
     .chat-header {
       display: flex; justify-content: space-between; align-items: center;
       flex-wrap: wrap; gap: 8px; margin-bottom: 10px;
@@ -200,13 +199,13 @@
       <div id="portalLogin">
         <h2>Entrada de Usuario</h2>
         <p style="color:var(--muted); font-size:0.88rem; margin-top:-6px;">
-          Ejemplo de cédula: <strong>10000000</strong>. Escribe directamente en el campo sin borrar nada.
+          Ejemplo de cédula: <strong>10000000</strong>. Al escribir tu cédula autorizada se completan nombre, correo y nivel.
         </p>
 
         <div class="grid-2">
           <div>
             <label>Número de Cédula (ejemplo: 10000000)</label>
-            <input id="loginCedula" type="text" value="" placeholder="10000000" oninput="onCedulaLookup('login')" />
+            <input id="loginCedula" type="text" value="" placeholder="10000000" oninput="onCedulaLookup('login')" onchange="onCedulaLookup('login')" />
           </div>
           <div>
             <label>Nombre y Apellido</label>
@@ -224,7 +223,7 @@
             <label>Tu Clave Registrada</label>
             <div class="pass-wrap">
               <input id="loginPass" type="password" placeholder="Escribe tu clave de acceso" />
-              <button type="button" class="eye-btn" onclick="togglePassVisibility('loginPass', this)">Ver</button>
+              <button id="btnEyeLogin" type="button" class="eye-btn" onclick="togglePassVisibility('loginPass', this)">Ver</button>
             </div>
           </div>
         </div>
@@ -254,7 +253,7 @@
         </div>
 
         <div style="margin-top:14px; display:flex; gap:10px; flex-wrap:wrap;">
-          <button type="button" class="btn btn-primary" onclick="handleLogin()">Entrar al sistema</button>
+          <button id="btnEnterSystem" type="button" class="btn btn-primary" onclick="handleLogin()">Entrar al sistema</button>
         </div>
       </div>
 
@@ -268,7 +267,7 @@
         <div class="grid-2">
           <div>
             <label>Número de Cédula (ejemplo: 10000000)</label>
-            <input id="regCedula" type="text" value="" placeholder="10000000" oninput="onCedulaLookup('register')" />
+            <input id="regCedula" type="text" value="" placeholder="10000000" oninput="onCedulaLookup('register')" onchange="onCedulaLookup('register')" />
           </div>
           <div>
             <label>Nombre y Apellido</label>
@@ -286,14 +285,14 @@
             <label>Crea tu clave de acceso</label>
             <div class="pass-wrap">
               <input id="regPass1" type="password" placeholder="Escribe tu nueva clave (mín. 4 caracteres)" oninput="checkRegPassMatch()" />
-              <button type="button" class="eye-btn" onclick="togglePassVisibility('regPass1', this)">Ver</button>
+              <button id="btnEyeReg1" type="button" class="eye-btn" onclick="togglePassVisibility('regPass1', this)">Ver</button>
             </div>
           </div>
           <div>
             <label>Confirma tu clave de acceso</label>
             <div class="pass-wrap">
               <input id="regPass2" type="password" placeholder="Repite tu nueva clave para confirmar" oninput="checkRegPassMatch()" />
-              <button type="button" class="eye-btn" onclick="togglePassVisibility('regPass2', this)">Ver</button>
+              <button id="btnEyeReg2" type="button" class="eye-btn" onclick="togglePassVisibility('regPass2', this)">Ver</button>
             </div>
             <div id="regPassMatchHint" class="match-hint"></div>
           </div>
@@ -390,7 +389,6 @@
         </details>
       </div>
 
-      <!-- CANAL DE MENSAJES ZOE CON ADJUNTOS, VOZ, DOBLE TOQUE/FLECHITA Y EXPORTAR -->
       <div class="box">
         <div class="chat-header">
           <div>
@@ -465,6 +463,7 @@
     let recognizedRegUser = null;
     let currentUser = null;
     let dynamic8Code = "";
+    let lookupSeq = 0;
     let pendingAttachment = null;
     let twoStepArmed = false;
     let recognition = null;
@@ -474,9 +473,9 @@
     function togglePassVisibility(inputId, btn) {
       const el = document.getElementById(inputId);
       if (!el) return;
-      const isHidden = el.type === "password";
-      el.type = isHidden ? "text" : "password";
-      btn.textContent = isHidden ? "Ocultar" : "Ver";
+      const nextType = el.getAttribute("type") === "password" ? "text" : "password";
+      el.setAttribute("type", nextType);
+      if (btn) btn.textContent = nextType === "text" ? "Ocultar" : "Ver";
     }
 
     function checkRegPassMatch() {
@@ -512,11 +511,16 @@
       document.getElementById("portalRegister").classList.toggle("hidden", isLogin);
       document.getElementById("tabLogin").className = isLogin ? "portal-tab active-login" : "portal-tab";
       document.getElementById("tabRegister").className = !isLogin ? "portal-tab active-register" : "portal-tab";
-      onCedulaLookup(isLogin ? "login" : "register");
+      const cedVal = document.getElementById(isLogin ? "loginCedula" : "regCedula").value.trim();
+      if (cedVal.length >= 6) {
+        onCedulaLookup(isLogin ? "login" : "register");
+      }
     }
 
-    function generate8Digits() {
-      dynamic8Code = Math.floor(10000000 + Math.random() * 90000000).toString();
+    function ensure8Digits() {
+      if (!dynamic8Code) {
+        dynamic8Code = Math.floor(10000000 + Math.random() * 90000000).toString();
+      }
       document.getElementById("loginGenerated8Code").textContent = dynamic8Code;
       document.getElementById("regGenerated8Code").textContent = dynamic8Code;
     }
@@ -528,25 +532,26 @@
     }
 
     async function onCedulaLookup(mode) {
+      const seq = ++lookupSeq;
       const isLogin = mode === "login";
-      const ced = document.getElementById(isLogin ? "loginCedula" : "regCedula").value.trim();
+      const cedInput = document.getElementById(isLogin ? "loginCedula" : "regCedula");
+      const ced = (cedInput.value || "").replace(/\D/g, "").trim();
       const nameEl = document.getElementById(isLogin ? "loginName" : "regName");
       const emailEl = document.getElementById(isLogin ? "loginEmail" : "regEmail");
       const modeEl = document.getElementById(isLogin ? "loginMode" : "regMode");
       const box8El = document.getElementById(isLogin ? "loginOwner8Box" : "regOwner8Box");
 
-      if (isLogin) recognizedLoginUser = null;
-      else recognizedRegUser = null;
-
-      nameEl.value = "";
-      emailEl.value = "";
-      modeEl.value = "";
-      box8El.classList.add("hidden");
-
       if (!ced) {
+        if (isLogin) recognizedLoginUser = null;
+        else recognizedRegUser = null;
+        nameEl.value = "";
+        emailEl.value = "";
+        modeEl.value = "";
+        box8El.classList.add("hidden");
         document.getElementById("authMsg").innerHTML = "";
         return;
       }
+
       if (ced.length < 6) return;
 
       const { data, error } = await sb
@@ -555,8 +560,21 @@
         .eq("cedula", ced)
         .maybeSingle();
 
-      if (error || !data) {
-        showAuthAlert("Cédula no autorizada en el registro exclusivo de Zoe.", "err");
+      if (seq !== lookupSeq) return;
+
+      if (error) {
+        showAuthAlert("Error al consultar Supabase: " + error.message, "err");
+        return;
+      }
+
+      if (!data) {
+        if (isLogin) recognizedLoginUser = null;
+        else recognizedRegUser = null;
+        nameEl.value = "";
+        emailEl.value = "";
+        modeEl.value = "";
+        box8El.classList.add("hidden");
+        showAuthAlert(`La cédula ${ced} no figura en zoe_users.`, "err");
         return;
       }
 
@@ -568,12 +586,14 @@
       modeEl.value = data.approved_mode || data.requested_mode || "Premium Pro";
 
       if (ced === OWNER_CEDULA) {
-        generate8Digits();
+        ensure8Digits();
         box8El.classList.remove("hidden");
+      } else {
+        box8El.classList.add("hidden");
       }
 
       if (isLogin && (!data.password_set || !data.password_hash)) {
-        showAuthAlert(`Usuario reconocido (${data.full_name}), aún sin clave registrada. Usa el Portal 2: Registro de Usuario.`, "info");
+        showAuthAlert(`Usuario reconocido (${data.full_name}), pero aún no tiene clave registrada en Supabase. Registra su clave en el Portal 2.`, "info");
       } else {
         showAuthAlert(`Usuario reconocido: ${data.full_name} (${data.role_title || data.approved_mode}).`, "ok");
       }
@@ -581,45 +601,65 @@
 
     function validateOwner8Only(ced, codeId) {
       if (ced !== OWNER_CEDULA) return true;
+      ensure8Digits();
       const c8 = document.getElementById(codeId).value.trim();
-      if (c8 !== dynamic8Code) {
-        showAuthAlert("El código de 8 dígitos no coincide. Verifica el número mostrado en pantalla.", "err");
+      if (!c8 || c8 !== dynamic8Code) {
+        showAuthAlert(`El código de 8 dígitos no coincide (se espera ${dynamic8Code}).`, "err");
         return false;
       }
       return true;
     }
 
     async function handleLogin() {
-      const ced = document.getElementById("loginCedula").value.trim();
+      const ced = (document.getElementById("loginCedula").value || "").replace(/\D/g, "").trim();
       const pass = document.getElementById("loginPass").value;
       const terms = document.getElementById("loginTerms").checked;
 
+      if (!ced || ced.length < 6) {
+        showAuthAlert("Escribe un número de cédula válido.", "err");
+        return;
+      }
+
       if (!recognizedLoginUser || recognizedLoginUser.cedula !== ced) {
-        showAuthAlert("Ingresa una cédula válida y autorizada para entrar.", "err");
+        await onCedulaLookup("login");
+      }
+
+      if (!recognizedLoginUser || recognizedLoginUser.cedula !== ced) {
+        showAuthAlert(`No se encontró la cédula ${ced} en zoe_users.`, "err");
         return;
       }
+
       if (!terms) {
-        showAuthAlert("Debes aceptar los Términos y Condiciones para ingresar.", "err");
+        showAuthAlert("Marca la casilla de Términos y Condiciones para entrar.", "err");
         return;
       }
+
       if (!recognizedLoginUser.password_set || !recognizedLoginUser.password_hash) {
-        showAuthAlert("Esta cédula aún no tiene clave registrada. Cambia a Portal 2: Registro de Usuario.", "err");
+        showAuthAlert("Este usuario aún no tiene clave registrada. Ve al Portal 2: Registro de Usuario.", "err");
         return;
       }
-      if (!pass || btoa(pass) !== recognizedLoginUser.password_hash) {
+
+      if (!pass) {
+        showAuthAlert("Escribe tu clave registrada antes de entrar.", "err");
+        return;
+      }
+
+      if (btoa(pass) !== recognizedLoginUser.password_hash) {
         showAuthAlert("Clave incorrecta. Usa el botón 'Ver' para revisar lo que escribiste.", "err");
         return;
       }
+
       if (!validateOwner8Only(ced, "login8Code")) return;
+
       if (!recognizedLoginUser.enabled && ced !== OWNER_CEDULA) {
-        showAuthAlert("Tu acceso está actualmente en estado OFF. Solicita activación al Titular.", "err");
+        showAuthAlert("Tu acceso está actualmente en estado OFF.", "err");
         return;
       }
 
       const deviceInfo = navigator.userAgent.includes("Mobile") ? "Móvil / Android-iOS" : "Laptop / PC Escritorio";
       const lic = buildUserLicense(recognizedLoginUser, ced);
 
-      const { data: updated } = await sb
+      const { data: updated, error } = await sb
         .from("zoe_users")
         .update({
           license_number: lic,
@@ -631,20 +671,35 @@
         .select()
         .single();
 
+      if (error) {
+        showAuthAlert("Error al actualizar sesión en Supabase: " + error.message, "err");
+        return;
+      }
+
       currentUser = updated || recognizedLoginUser;
       openDashboard();
     }
 
     async function handleRegister() {
-      const ced = document.getElementById("regCedula").value.trim();
+      const ced = (document.getElementById("regCedula").value || "").replace(/\D/g, "").trim();
       const p1 = document.getElementById("regPass1").value;
       const p2 = document.getElementById("regPass2").value;
       const terms = document.getElementById("regTerms").checked;
 
-      if (!recognizedRegUser || recognizedRegUser.cedula !== ced) {
-        showAuthAlert("Ingresa una cédula válida y autorizada para registrar tu clave.", "err");
+      if (!ced || ced.length < 6) {
+        showAuthAlert("Escribe un número de cédula válido.", "err");
         return;
       }
+
+      if (!recognizedRegUser || recognizedRegUser.cedula !== ced) {
+        await onCedulaLookup("register");
+      }
+
+      if (!recognizedRegUser || recognizedRegUser.cedula !== ced) {
+        showAuthAlert(`No se encontró la cédula ${ced} en zoe_users.`, "err");
+        return;
+      }
+
       if (!terms) {
         showAuthAlert("Debes aceptar los Términos y Condiciones para continuar.", "err");
         return;
@@ -654,12 +709,12 @@
         return;
       }
       if (p1 !== p2) {
-        showAuthAlert(`Las dos claves no son iguales (Clave 1: ${p1.length} caracteres / Confirmación: ${p2.length} caracteres). Pulsa 'Ver' para revisarlas.`, "err");
+        showAuthAlert(`Las dos claves no son iguales (Clave 1: ${p1.length} car. / Confirmación: ${p2.length} car.). Pulsa 'Ver' para revisarlas.`, "err");
         return;
       }
       if (!validateOwner8Only(ced, "reg8Code")) return;
       if (!recognizedRegUser.enabled && ced !== OWNER_CEDULA) {
-        showAuthAlert("Tu acceso está actualmente en estado OFF. Solicita activación al Titular.", "err");
+        showAuthAlert("Tu acceso está actualmente en estado OFF.", "err");
         return;
       }
 
@@ -729,8 +784,14 @@
       document.getElementById("loginOwner8Box").classList.add("hidden");
       document.getElementById("regOwner8Box").classList.add("hidden");
       document.getElementById("loginPass").value = "";
+      document.getElementById("loginPass").setAttribute("type", "password");
+      document.getElementById("btnEyeLogin").textContent = "Ver";
       document.getElementById("regPass1").value = "";
+      document.getElementById("regPass1").setAttribute("type", "password");
+      document.getElementById("btnEyeReg1").textContent = "Ver";
       document.getElementById("regPass2").value = "";
+      document.getElementById("regPass2").setAttribute("type", "password");
+      document.getElementById("btnEyeReg2").textContent = "Ver";
       document.getElementById("regPassMatchHint").textContent = "";
       document.getElementById("login8Code").value = "";
       document.getElementById("reg8Code").value = "";
@@ -801,7 +862,6 @@
       await loadAllUsers();
     }
 
-    /* Adjuntos (+ crucecita) */
     function togglePlusMenu() {
       document.getElementById("plusMenu").classList.toggle("hidden");
     }
@@ -837,7 +897,6 @@
       document.getElementById("attPreview").classList.add("hidden");
     }
 
-    /* Voz a texto + Detener dictado */
     function startDictation() {
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
       const statusEl = document.getElementById("dictStatus");
@@ -902,7 +961,6 @@
       }
     }
 
-    /* Envío con flechita/Enter vs Botón Enviar en 2 toques */
     function handleChatKeydown(e) {
       if (e.key === "Enter" && !e.shiftKey) {
         e.preventDefault();
@@ -1033,10 +1091,10 @@
 
     function escapeHtml(str) {
       return String(str)
-        .replace(/&/g, "&")
-        .replace(/</g, "<")
-        .replace(/>/g, ">")
-        .replace(/"/g, """);
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
     }
 
     async function sendMessageNow() {
