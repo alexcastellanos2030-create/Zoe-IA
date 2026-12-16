@@ -43,6 +43,7 @@
       width: 100%; padding: 10px 12px; border-radius: 8px;
       border: 1px solid #374151; background: #030712; color: var(--text); font-size: 0.92rem;
     }
+    input::placeholder { color: #6b7280; }
     input[readonly] { background: #0f172a; color: #93c5fd; border-color: #1e3a8a; }
     .pass-wrap { position: relative; display: flex; align-items: center; }
     .pass-wrap input { padding-right: 76px; }
@@ -149,13 +150,13 @@
       <div id="portalLogin">
         <h2>Entrada de Usuario</h2>
         <p style="color:var(--muted); font-size:0.88rem; margin-top:-6px;">
-          Ejemplo de cédula: <strong>10000000</strong> (sin puntos ni guiones). Usa el botón <strong>Ver</strong> para revisar tu clave.
+          Ejemplo de cédula: <strong>10000000</strong>. Escribe directamente en el campo sin borrar nada.
         </p>
 
         <div class="grid-2">
           <div>
             <label>Número de Cédula (ejemplo: 10000000)</label>
-            <input id="loginCedula" type="text" value="10000000" placeholder="10000000" oninput="onCedulaLookup('login')" />
+            <input id="loginCedula" type="text" value="" placeholder="10000000" oninput="onCedulaLookup('login')" />
           </div>
           <div>
             <label>Nombre y Apellido</label>
@@ -211,13 +212,13 @@
       <div id="portalRegister" class="hidden">
         <h2>Registro de Usuario</h2>
         <p style="color:var(--muted); font-size:0.88rem; margin-top:-6px;">
-          Ejemplo de cédula: <strong>10000000</strong> (sin puntos ni guiones). Usa el botón <strong>Ver</strong> para revisar ambas claves.
+          Ejemplo de cédula: <strong>10000000</strong>. Escribe directamente en el campo sin borrar nada.
         </p>
 
         <div class="grid-2">
           <div>
             <label>Número de Cédula (ejemplo: 10000000)</label>
-            <input id="regCedula" type="text" value="10000000" placeholder="10000000" oninput="onCedulaLookup('register')" />
+            <input id="regCedula" type="text" value="" placeholder="10000000" oninput="onCedulaLookup('register')" />
           </div>
           <div>
             <label>Nombre y Apellido</label>
@@ -436,6 +437,10 @@
       modeEl.value = "";
       box8El.classList.add("hidden");
 
+      if (!ced) {
+        document.getElementById("authMsg").innerHTML = "";
+        return;
+      }
       if (ced.length < 6) return;
 
       const { data, error } = await sb
@@ -445,7 +450,7 @@
         .maybeSingle();
 
       if (error || !data) {
-        showAuthAlert("Cédula de ejemplo '10000000' no está en Supabase (solo se muestran ejemplos).", "info");
+        showAuthAlert("Cédula no autorizada en el registro exclusivo de Zoe.", "err");
         return;
       }
 
@@ -604,8 +609,16 @@
       currentUser = null;
       recognizedLoginUser = null;
       recognizedRegUser = null;
-      document.getElementById("loginCedula").value = "10000000";
-      document.getElementById("regCedula").value = "10000000";
+      document.getElementById("loginCedula").value = "";
+      document.getElementById("regCedula").value = "";
+      document.getElementById("loginName").value = "";
+      document.getElementById("loginEmail").value = "";
+      document.getElementById("loginMode").value = "";
+      document.getElementById("regName").value = "";
+      document.getElementById("regEmail").value = "";
+      document.getElementById("regMode").value = "";
+      document.getElementById("loginOwner8Box").classList.add("hidden");
+      document.getElementById("regOwner8Box").classList.add("hidden");
       document.getElementById("loginPass").value = "";
       document.getElementById("regPass1").value = "";
       document.getElementById("regPass2").value = "";
@@ -616,7 +629,6 @@
       document.getElementById("viewDashboard").classList.add("hidden");
       document.getElementById("btnLogout").classList.add("hidden");
       document.getElementById("viewAuth").classList.remove("hidden");
-      onCedulaLookup(activePortal);
     }
 
     async function loadAllUsers() {
@@ -733,8 +745,6 @@
           pill.textContent = "Realtime: " + status;
         }
       });
-
-    onCedulaLookup("login");
   </script>
 </body>
 </html>
