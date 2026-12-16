@@ -44,6 +44,17 @@
       border: 1px solid #374151; background: #030712; color: var(--text); font-size: 0.92rem;
     }
     input[readonly] { background: #0f172a; color: #93c5fd; border-color: #1e3a8a; }
+    .pass-wrap { position: relative; display: flex; align-items: center; }
+    .pass-wrap input { padding-right: 76px; }
+    .eye-btn {
+      position: absolute; right: 6px; padding: 5px 9px; border-radius: 6px;
+      border: 1px solid #374151; background: #111827; color: #e5e7eb;
+      font-size: 0.75rem; font-weight: 700; cursor: pointer;
+    }
+    .eye-btn:hover { border-color: var(--cyan); color: var(--cyan); }
+    .match-hint { font-size: 0.78rem; margin-top: 5px; font-weight: 600; }
+    .match-ok { color: #34d399; }
+    .match-bad { color: #fca5a5; }
     .btn {
       padding: 10px 16px; border: none; border-radius: 8px; font-weight: 700;
       cursor: pointer; font-size: 0.9rem; transition: 0.15s;
@@ -138,7 +149,7 @@
       <div id="portalLogin">
         <h2>Entrada de Usuario</h2>
         <p style="color:var(--muted); font-size:0.88rem; margin-top:-6px;">
-          Ingresa tu cédula y tu clave registrada para acceder a tu panel de Zoe.
+          Ingresa tu cédula y tu clave registrada. Usa el botón <strong>Ver</strong> para revisar lo que escribes.
         </p>
 
         <div class="grid-2">
@@ -160,7 +171,10 @@
           </div>
           <div style="grid-column: 1 / -1;">
             <label>Tu Clave Registrada</label>
-            <input id="loginPass" type="password" placeholder="Escribe tu clave de acceso" />
+            <div class="pass-wrap">
+              <input id="loginPass" type="password" placeholder="Escribe tu clave de acceso" />
+              <button type="button" class="eye-btn" onclick="togglePassVisibility('loginPass', this)">Ver</button>
+            </div>
           </div>
         </div>
 
@@ -197,7 +211,7 @@
       <div id="portalRegister" class="hidden">
         <h2>Registro de Usuario</h2>
         <p style="color:var(--muted); font-size:0.88rem; margin-top:-6px;">
-          Valida tu cédula autorizada y registra tu clave. Al pulsar registrar se genera y vincula automáticamente el serial matriz / licencia.
+          Valida tu cédula autorizada y registra tu clave. Usa el botón <strong>Ver</strong> para revisar ambas claves y confirmar que sean iguales.
         </p>
 
         <div class="grid-2">
@@ -219,11 +233,18 @@
           </div>
           <div>
             <label>Crea tu clave de acceso</label>
-            <input id="regPass1" type="password" placeholder="Escribe tu nueva clave (mín. 4 caracteres)" />
+            <div class="pass-wrap">
+              <input id="regPass1" type="password" placeholder="Escribe tu nueva clave (mín. 4 caracteres)" oninput="checkRegPassMatch()" />
+              <button type="button" class="eye-btn" onclick="togglePassVisibility('regPass1', this)">Ver</button>
+            </div>
           </div>
           <div>
             <label>Confirma tu clave de acceso</label>
-            <input id="regPass2" type="password" placeholder="Repite tu nueva clave para confirmar" />
+            <div class="pass-wrap">
+              <input id="regPass2" type="password" placeholder="Repite tu nueva clave para confirmar" oninput="checkRegPassMatch()" />
+              <button type="button" class="eye-btn" onclick="togglePassVisibility('regPass2', this)">Ver</button>
+            </div>
+            <div id="regPassMatchHint" class="match-hint"></div>
           </div>
         </div>
 
@@ -343,6 +364,32 @@
     let currentUser = null;
     let dynamic8Code = "";
 
+    function togglePassVisibility(inputId, btn) {
+      const el = document.getElementById(inputId);
+      if (!el) return;
+      const isHidden = el.type === "password";
+      el.type = isHidden ? "text" : "password";
+      btn.textContent = isHidden ? "Ocultar" : "Ver";
+    }
+
+    function checkRegPassMatch() {
+      const p1 = document.getElementById("regPass1").value;
+      const p2 = document.getElementById("regPass2").value;
+      const hint = document.getElementById("regPassMatchHint");
+      if (!p1 && !p2) {
+        hint.textContent = "";
+        hint.className = "match-hint";
+        return;
+      }
+      if (p1 === p2) {
+        hint.textContent = `Las claves coinciden (${p1.length} caracteres).`;
+        hint.className = "match-hint match-ok";
+      } else {
+        hint.textContent = `Aún no coinciden (Clave 1: ${p1.length} car. / Confirmación: ${p2.length} car.).`;
+        hint.className = "match-hint match-bad";
+      }
+    }
+
     function buildUserLicense(user, ced) {
       if (user && user.license_number && user.license_number.trim()) return user.license_number.trim();
       if (ced === OWNER_CEDULA) return OWNER_SERIAL;
@@ -449,7 +496,7 @@
         return;
       }
       if (!pass || btoa(pass) !== recognizedLoginUser.password_hash) {
-        showAuthAlert("Clave incorrecta. Verifica tu clave o usa el Portal 2 para registrarla.", "err");
+        showAuthAlert("Clave incorrecta. Usa el botón 'Ver' para revisar lo que escribiste.", "err");
         return;
       }
       if (!validateOwner8Only(ced, "login8Code")) return;
@@ -496,7 +543,7 @@
         return;
       }
       if (p1 !== p2) {
-        showAuthAlert("Las dos claves ingresadas no coinciden.", "err");
+        showAuthAlert(`Las dos claves no son iguales (Clave 1: ${p1.length} caracteres / Confirmación: ${p2.length} caracteres). Pulsa 'Ver' para revisarlas.`, "err");
         return;
       }
       if (!validateOwner8Only(ced, "reg8Code")) return;
@@ -560,6 +607,7 @@
       document.getElementById("loginPass").value = "";
       document.getElementById("regPass1").value = "";
       document.getElementById("regPass2").value = "";
+      document.getElementById("regPassMatchHint").textContent = "";
       document.getElementById("login8Code").value = "";
       document.getElementById("reg8Code").value = "";
       document.getElementById("authMsg").innerHTML = "";
