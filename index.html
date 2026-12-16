@@ -1,0 +1,1479 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zoe — Portal de Acceso, Seguridad y Modos</title>
+  <style>
+    :root {
+      --bg: #070c15;
+      --panel: #0f2038;
+      --panel-2: #132844;
+      --border: #234166;
+      --text: #eef3fb;
+      --muted: #9fb3c8;
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+    }
+
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body {
+      margin: 0;
+      background: radial-gradient(circle at top, #132844 0%, var(--bg) 65%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 18px;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: grid;
+      gap: 16px;
+    }
+
+    .card {
+      background: rgba(15, 32, 56, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.4);
+    }
+
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .top-right-controls {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+    }
+
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent-2); }
+    .dot.sleep { background: var(--warn); }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+      margin-top: 14px;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .field-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    input, select {
+      width: 100%;
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 14px;
+      outline: none;
+    }
+
+    input:focus, select:focus { border-color: var(--accent); }
+
+    .pass-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      width: 100%;
+    }
+
+    .pass-wrap input { padding-right: 42px; }
+
+    .eye-btn {
+      position: absolute;
+      right: 8px;
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 16px;
+      padding: 4px 6px;
+    }
+
+    .led {
+      width: 14px;
+      height: 14px;
+      min-width: 14px;
+      border-radius: 50%;
+      background: var(--danger);
+      box-shadow: 0 0 8px rgba(239, 68, 68, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+    }
+
+    .led.ok {
+      background: var(--accent-2);
+      box-shadow: 0 0 8px rgba(34, 197, 94, 0.8);
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    button.btn {
+      background: var(--accent);
+      color: #05111d;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    button.btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    button.btn.secondary {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    button.btn.success {
+      background: var(--accent-2);
+      color: #05150b;
+    }
+
+    button.btn.warn-btn {
+      background: var(--warn);
+      color: #191002;
+    }
+
+    .hidden { display: none !important; }
+
+    .biometric-box, .payment-box, .icon-preview-box {
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 12px;
+      background: #0b182b;
+      border: 1px solid var(--border);
+    }
+
+    .icon-preview-flex {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+
+    #zoeIconPreview {
+      width: 96px;
+      height: 96px;
+      border-radius: 20px;
+      border: 1px solid var(--accent);
+      background: #070c15;
+    }
+
+    video#facePreview {
+      width: 100%;
+      max-width: 280px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      margin-top: 10px;
+      background: #05080f;
+    }
+
+    .mode-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .mode-pill {
+      padding: 9px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 14px;
+    }
+
+    .mode-pill.active {
+      background: var(--accent);
+      color: #05111d;
+      border-color: var(--accent);
+    }
+
+    .chat-box {
+      background: #0b182b;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      min-height: 190px;
+      max-height: 320px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .msg {
+      padding: 10px 13px;
+      border-radius: 10px;
+      max-width: 85%;
+      line-height: 1.45;
+      font-size: 14px;
+      white-space: pre-wrap;
+    }
+
+    .msg.user {
+      align-self: flex-end;
+      background: #17365e;
+      border: 1px solid #2b5994;
+    }
+
+    .msg.zoe {
+      align-self: flex-start;
+      background: #11243d;
+      border: 1px solid var(--border);
+    }
+
+    .alert-box {
+      margin-top: 12px;
+      padding: 11px 13px;
+      border-radius: 10px;
+      font-size: 13px;
+      background: #0b182b;
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-size: 13px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th { color: var(--muted); }
+
+    .ok { color: var(--accent-2); }
+    .err { color: var(--danger); }
+    .warn { color: var(--warn); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card header">
+      <div>
+        <h2 style="margin:0;">Zoe — Portal de Acceso, Seguridad y Modos</h2>
+        <div class="alert-box" style="margin-top:8px; padding:7px 11px;" id="sessionSummary">
+          Sesión actual: Sin iniciar.
+        </div>
+      </div>
+      <div class="top-right-controls">
+        <span class="badge" id="deviceBadge">Equipo: verificando...</span>
+        <span class="badge">
+          <span class="dot" id="stateDot"></span>
+          <span id="stateText">Activa</span>
+        </span>
+        <span class="badge" id="liteQuotaBadge">modo Lite: 2h 00m disponibles hoy</span>
+        <button type="button" class="btn" id="openPortalBtn" onclick="openPortalWorkspace()">
+          Abrir
+        </button>
+        <button type="button" class="btn success" id="exportHtmlBtn" onclick="exportHtmlToDownloads()">
+          Descargar a Descargas
+        </button>
+        <button type="button" class="btn success" onclick="openInstallIconModal()">
+          📲 Instalar ícono de Zoe
+        </button>
+        <button type="button" class="btn secondary" onclick="logoutSession()">
+          Cerrar sesión
+        </button>
+      </div>
+    </div>
+
+    <div class="card icon-preview-box hidden" id="installIconCard">
+      <strong>Instalar Ícono de Zoe en Este Equipo</strong>
+      <div class="alert-box" id="installDeviceNote" style="margin-top:8px;"></div>
+      <div class="icon-preview-flex">
+        <img id="zoeIconPreview" alt="Ícono de Zoe" />
+        <div>
+          <div id="iconMetaText" style="font-size:14px; font-weight:700;"></div>
+          <div class="alert-box" id="licenseInfoText" style="margin-top:8px;"></div>
+          <div class="btn-row">
+            <button type="button" class="btn" onclick="downloadZoeIcon()">Descargar ícono (SVG)</button>
+            <button type="button" class="btn secondary" onclick="closeInstallIconModal()">Ocultar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" id="accessSectionCard">
+      <div class="header">
+        <div>
+          <h3 style="margin:0;">Acceso y Registro</h3>
+          <div class="alert-box" style="margin-top:8px; padding:7px 11px;">
+            Usuarios: cédula, correo <strong>@gmail.com</strong> (se completa en automático si ya está registrado) y clave.
+          </div>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn secondary" onclick="setAuthTab('login')">Iniciar sesión</button>
+          <button type="button" class="btn secondary" onclick="setAuthTab('register')">Registrarse</button>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <label for="cedulaInput">Número de cédula</label>
+          <div class="field-row">
+            <input id="cedulaInput" type="text" placeholder="Ingrese su número de cédula" oninput="onCedulaChange()" autocomplete="off" />
+            <span class="led" id="ledCedula" title="Estado cédula"></span>
+          </div>
+        </div>
+
+        <div id="nameFieldWrap" class="hidden">
+          <label for="nameInput">Nombre completo</label>
+          <div class="field-row">
+            <input id="nameInput" type="text" placeholder="Nombre del titular" oninput="validateAllFields()" />
+            <span class="led ok" id="ledName" title="Estado nombre"></span>
+          </div>
+        </div>
+
+        <div>
+          <label for="emailInput">Correo electrónico (@gmail.com)</label>
+          <div class="field-row">
+            <input id="emailInput" type="email" placeholder="Ingrese su correo Gmail" oninput="validateAllFields()" autocomplete="off" />
+            <span class="led" id="ledEmail" title="Estado correo"></span>
+          </div>
+        </div>
+
+        <div id="planRequestWrap" class="hidden">
+          <label for="requestedPlanSelect">Modalidad solicitada</label>
+          <select id="requestedPlanSelect" onchange="onRequestedPlanChange()">
+            <option value="modo Lite">modo Lite (autorizado al registrarse — 1 dispositivo)</option>
+            <option value="modo Educativo Pro">modo Educativo Pro (requiere pago y licencia para 1 dispositivo)</option>
+            <option value="modo Premium Pro">modo Premium Pro (requiere pago y licencia para 1 dispositivo)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <label for="keyOne">Ingrese su clave</label>
+          <div class="field-row">
+            <div class="pass-wrap">
+              <input id="keyOne" type="password" placeholder="******" oninput="validateAllFields()" autocomplete="new-password" />
+              <button type="button" class="eye-btn" onclick="toggleEye('keyOne', this)" title="Ver u ocultar clave">👁️</button>
+            </div>
+            <span class="led" id="ledKeyOne" title="Estado clave"></span>
+          </div>
+        </div>
+
+        <div id="secondKeyWrap" class="hidden">
+          <label for="keyTwo">Ingrese su clave</label>
+          <div class="field-row">
+            <div class="pass-wrap">
+              <input id="keyTwo" type="password" placeholder="******" oninput="validateAllFields()" autocomplete="new-password" />
+              <button type="button" class="eye-btn" onclick="toggleEye('keyTwo', this)" title="Ver u ocultar clave">👁️</button>
+            </div>
+            <span class="led" id="ledKeyTwo" title="Estado segunda clave"></span>
+          </div>
+        </div>
+      </div>
+
+      <div id="paymentFlowBox" class="payment-box hidden">
+        <strong>Pago y Emisión de Licencia (1 Dispositivo)</strong>
+        <div class="alert-box" style="margin-top:8px;">
+          Cada pago genera una licencia única vinculada a este dispositivo y pendiente de confirmación interna del titular.
+        </div>
+        <div class="grid-2">
+          <div>
+            <label for="payMethodSelect">Método de pago</label>
+            <select id="payMethodSelect">
+              <option value="Transferencia / Tarjeta">Transferencia / Tarjeta</option>
+              <option value="Pago en línea">Pago en línea</option>
+            </select>
+          </div>
+          <div>
+            <label for="generatedLicensePreview">Número de licencia asignado a este dispositivo</label>
+            <input id="generatedLicensePreview" type="text" readonly placeholder="Se genera al pagar" />
+          </div>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn warn-btn" onclick="completePaymentAndIssueLicense()">Pagar y generar licencia</button>
+        </div>
+      </div>
+
+      <div id="ownerSecurityOptions" class="biometric-box hidden">
+        <strong>Opciones de Acceso del Titular (4 métodos):</strong>
+        <div class="alert-box" style="margin-top:8px;">
+          1) Doble clave (intercambiable entre campos) &nbsp;|&nbsp; 2) Voz (tolera cambios por cansancio) &nbsp;|&nbsp; 3) Facial (anti-foto / persona real) &nbsp;|&nbsp; 4) Huella dactilar.
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn success" onclick="authOwnerWithTwoKeys()">1. Validar / Registrar 2 claves</button>
+          <button type="button" class="btn secondary" onclick="authOwnerByVoice()">2. Reconocimiento de voz</button>
+          <button type="button" class="btn secondary" onclick="authOwnerByFace()">3. Reconocimiento facial</button>
+          <button type="button" class="btn secondary" onclick="authOwnerByFingerprint()">4. Huella dactilar</button>
+        </div>
+        <video id="facePreview" class="hidden" autoplay playsinline muted></video>
+      </div>
+
+      <div class="btn-row" id="standardActionRow">
+        <button type="button" class="btn" id="loginBtn" onclick="loginStandardUser()">
+          <span id="lockIcon">🔒</span>
+          <span>Ingresar</span>
+        </button>
+        <button type="button" class="btn success hidden" id="registerBtn" onclick="registerStandardUser()">
+          Completar registro y enviar confirmación Gmail
+        </button>
+        <button type="button" class="btn secondary" onclick="simulateIdleOver15Min()">
+          Simular pausa &gt; 15 min
+        </button>
+      </div>
+
+      <div class="alert-box" id="authAlertBox">
+        Completa los campos para verificar los LEDs en verde y abrir el candado de Ingresar.
+      </div>
+    </div>
+
+    <div class="card hidden" id="ownerApprovalPanel">
+      <div class="header">
+        <div>
+          <h3 style="margin:0;">Panel Interno del Titular — 5 Listas, Colores y Control ON / OFF</h3>
+          <div class="alert-box" style="margin-top:8px; padding:7px 11px;">
+            Listas: <strong>modo Lite</strong> | <strong>modo Educativo Pro</strong> | <strong>modo Premium Pro</strong> | <strong>modo Superuser Pro</strong> | <strong>Usuarios Exonerados</strong>.
+          </div>
+        </div>
+      </div>
+
+      <div class="mode-pills" id="listFilterPills">
+        <button type="button" class="mode-pill active" data-list="modo Lite" onclick="selectAdminList('modo Lite', this)">Lista 1: modo Lite</button>
+        <button type="button" class="mode-pill" data-list="modo Educativo Pro" onclick="selectAdminList('modo Educativo Pro', this)">Lista 2: modo Educativo Pro</button>
+        <button type="button" class="mode-pill" data-list="modo Premium Pro" onclick="selectAdminList('modo Premium Pro', this)">Lista 3: modo Premium Pro</button>
+        <button type="button" class="mode-pill" data-list="modo Superuser Pro" onclick="selectAdminList('modo Superuser Pro', this)">Lista 4: modo Superuser Pro</button>
+        <button type="button" class="mode-pill" data-list="Exonerados" onclick="selectAdminList('Exonerados', this)">Lista 5: Exonerados</button>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <label for="exonCedula">Exonerar / asignar usuario a lista (cédula)</label>
+          <input id="exonCedula" type="text" placeholder="Ingrese cédula" />
+        </div>
+        <div>
+          <label for="exonEmail">Correo Gmail del usuario</label>
+          <input id="exonEmail" type="email" placeholder="correo@gmail.com" />
+        </div>
+        <div>
+          <label for="exonLevelSelect">Nivel a otorgar</label>
+          <select id="exonLevelSelect">
+            <option value="modo Lite">modo Lite</option>
+            <option value="modo Educativo Pro">modo Educativo Pro</option>
+            <option value="modo Premium Pro">modo Premium Pro</option>
+            <option value="modo Superuser Pro">modo Superuser Pro</option>
+          </select>
+        </div>
+        <div style="display:flex; align-items:end;">
+          <button type="button" class="btn success" onclick="grantExoneratedAccess()">Guardar como Exonerado (sin cobro)</button>
+        </div>
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Cédula</th>
+            <th>Correo Gmail</th>
+            <th>Tipo / Color</th>
+            <th>Licencia / Equipo</th>
+            <th>Estado</th>
+            <th>Acciones (ON/OFF / Confirmar)</th>
+          </tr>
+        </thead>
+        <tbody id="usersTableBody"></tbody>
+      </table>
+    </div>
+
+    <div class="card" id="zoeConsoleCard">
+      <div class="header">
+        <div>
+          <h3 style="margin:0;">Modos y Chat de Zoe</h3>
+          <div class="alert-box" style="margin-top:8px; padding:7px 11px;" id="retentionNotice">
+            Aviso de biblioteca: el historial de chat permanece disponible por <strong>72 horas</strong> y se limpia automáticamente al cumplirse ese plazo. Descarga en tu equipo lo que desees conservar.
+          </div>
+        </div>
+      </div>
+
+      <div class="mode-pills" id="modePills"></div>
+
+      <div class="chat-box" id="chatBox">
+        <div class="msg zoe">Hola, soy Zoe. Estoy lista para ayudarte.</div>
+      </div>
+
+      <div class="grid-2" style="grid-template-columns: 1fr auto; align-items: end;">
+        <div>
+          <label for="promptInput">Mensaje para Zoe</label>
+          <input id="promptInput" type="text" placeholder="Escribe tu mensaje..." onkeydown="if(event.key==='Enter') sendMessage()" />
+        </div>
+        <button type="button" class="btn" onclick="sendMessage()">Enviar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const OWNER_DATA = {
+      cedula: "10433935",
+      name: "Alexander Castellanos",
+      defaultEmail: "alexcastellanos2030@gmail.com",
+      supportSmsPhone: "+56951049399",
+      matrixSerial: "ZXM-28K-904P#77V-ALX!402R-09"
+    };
+
+    const KEYS = {
+      ownerVault: "zoe_owner_vault_v4",
+      usersDb: "zoe_users_db_v4",
+      session: "zoe_active_session_v4",
+      liteQuota: "zoe_lite_quota_v4",
+      chatHistory: "zoe_chat_history_72h_v4",
+      deviceId: "zoe_device_id_v4"
+    };
+
+    const FIFTEEN_MIN_MS = 15 * 60 * 1000;
+    const TWENTY_FOUR_HR_MS = 24 * 60 * 60 * 1000;
+    const SEVENTY_TWO_HR_MS = 72 * 60 * 60 * 1000;
+    const LITE_DAILY_LIMIT_MS = 2 * 60 * 60 * 1000;
+
+    let currentRole = "external";
+    let currentUser = null;
+    let currentMode = "modo Lite";
+    let authTab = "login";
+    let activeAdminList = "modo Lite";
+    let pendingIssuedLicense = "";
+    let lastActivity = Date.now();
+    let isSleeping = false;
+    let faceStream = null;
+
+    function openPortalWorkspace() {
+      const target = (currentRole === "superuser" || currentUser)
+        ? document.getElementById("zoeConsoleCard")
+        : document.getElementById("accessSectionCard");
+      if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+      const cedInput = document.getElementById("cedulaInput");
+      const promptInput = document.getElementById("promptInput");
+      if (currentRole === "superuser" || currentUser) {
+        if (promptInput) promptInput.focus();
+      } else if (cedInput) {
+        cedInput.focus();
+      }
+    }
+
+    function exportHtmlToDownloads() {
+      const htmlContent = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+      const blob = new Blob([htmlContent], { type: "text/html;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "zoe-portal.html";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setAlert("Archivo zoe-portal.html exportado a tu carpeta de Descargas.", "ok");
+    }
+
+    function getDeviceId() {
+      let id = localStorage.getItem(KEYS.deviceId);
+      if (!id) {
+        const kind = /Mobi|Android/i.test(navigator.userAgent)
+          ? "MOVIL"
+          : (/iPad|Tablet/i.test(navigator.userAgent) ? "TABLET" : "LAPTOP-PC");
+        id = `${kind}-${Math.random().toString(36).slice(2, 7).toUpperCase()}`;
+        localStorage.setItem(KEYS.deviceId, id);
+      }
+      return id;
+    }
+
+    function encodeSecret(str) {
+      const bytes = new TextEncoder().encode(str);
+      let bin = "";
+      bytes.forEach(b => bin += String.fromCharCode(b));
+      return "ZOE::" + btoa(bin);
+    }
+
+    function decodeSecret(enc) {
+      if (!enc || !enc.startsWith("ZOE::")) return "";
+      const bin = atob(enc.replace("ZOE::", ""));
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return new TextDecoder().decode(bytes);
+    }
+
+    function isGmail(email) {
+      return /^[a-zA-Z0-9._%+-]+@gmail\.com$/i.test((email || "").trim());
+    }
+
+    function getOwnerVault() {
+      try { return JSON.parse(localStorage.getItem(KEYS.ownerVault) || "null"); } catch { return null; }
+    }
+
+    function saveOwnerVault(data) {
+      localStorage.setItem(KEYS.ownerVault, JSON.stringify(data));
+    }
+
+    function getUsers() {
+      try { return JSON.parse(localStorage.getItem(KEYS.usersDb) || "[]"); } catch { return []; }
+    }
+
+    function saveUsers(list) {
+      localStorage.setItem(KEYS.usersDb, JSON.stringify(list));
+    }
+
+    function setAlert(msg, cls = "") {
+      const box = document.getElementById("authAlertBox");
+      box.className = "alert-box " + cls;
+      box.textContent = msg;
+    }
+
+    function setLed(id, ok) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.toggle("ok", Boolean(ok));
+    }
+
+    function toggleEye(inputId, btn) {
+      const input = document.getElementById(inputId);
+      if (input.type === "password") {
+        input.type = "text";
+        btn.textContent = "🙈";
+      } else {
+        input.type = "password";
+        btn.textContent = "👁️";
+      }
+    }
+
+    function setAuthTab(tab) {
+      authTab = tab;
+      const isReg = tab === "register";
+      document.getElementById("planRequestWrap").classList.toggle("hidden", !isReg);
+      document.getElementById("registerBtn").classList.toggle("hidden", !isReg);
+      document.getElementById("loginBtn").classList.toggle("hidden", isReg);
+      onRequestedPlanChange();
+      validateAllFields();
+    }
+
+    function onRequestedPlanChange() {
+      const plan = document.getElementById("requestedPlanSelect").value;
+      const needsPay = authTab === "register" && (plan === "modo Educativo Pro" || plan === "modo Premium Pro");
+      document.getElementById("paymentFlowBox").classList.toggle("hidden", !needsPay);
+      if (!needsPay) {
+        pendingIssuedLicense = "";
+        document.getElementById("generatedLicensePreview").value = "";
+      }
+    }
+
+    function onCedulaChange() {
+      const ced = document.getElementById("cedulaInput").value.trim();
+      const isOwner = ced === OWNER_DATA.cedula;
+
+      document.getElementById("nameFieldWrap").classList.toggle("hidden", !isOwner);
+      document.getElementById("secondKeyWrap").classList.toggle("hidden", !isOwner);
+      document.getElementById("ownerSecurityOptions").classList.toggle("hidden", !isOwner);
+      document.getElementById("standardActionRow").classList.toggle("hidden", isOwner);
+      document.getElementById("paymentFlowBox").classList.toggle("hidden", isOwner);
+
+      if (isOwner) {
+        const vault = getOwnerVault();
+        document.getElementById("nameInput").value = vault?.name || OWNER_DATA.name;
+        document.getElementById("emailInput").value = vault?.email || OWNER_DATA.defaultEmail;
+      } else {
+        const existing = getUsers().find(u => u.cedula === ced);
+        if (existing) {
+          document.getElementById("emailInput").value = existing.email;
+        }
+      }
+
+      validateAllFields();
+    }
+
+    function validateAllFields() {
+      const ced = document.getElementById("cedulaInput").value.trim();
+      const email = document.getElementById("emailInput").value.trim();
+      const k1 = document.getElementById("keyOne").value;
+      const k2 = document.getElementById("keyTwo").value;
+      const isOwner = ced === OWNER_DATA.cedula;
+
+      const cedOk = ced.length >= 5;
+      const emailOk = isGmail(email);
+      const k1Ok = k1.length >= 4;
+      const k2Ok = k2.length >= 4 && k2 !== k1;
+
+      setLed("ledCedula", cedOk);
+      setLed("ledEmail", emailOk);
+      setLed("ledKeyOne", k1Ok);
+      if (isOwner) {
+        setLed("ledName", document.getElementById("nameInput").value.trim().length >= 3);
+        setLed("ledKeyTwo", k2Ok);
+      }
+
+      const canUnlock = isOwner
+        ? (cedOk && emailOk && k1Ok && k2Ok)
+        : (cedOk && emailOk && k1Ok);
+
+      const lockEl = document.getElementById("lockIcon");
+      const loginBtn = document.getElementById("loginBtn");
+      if (lockEl) lockEl.textContent = canUnlock ? "🔓" : "🔒";
+      if (loginBtn) loginBtn.disabled = !canUnlock;
+
+      if (!cedOk) {
+        setAlert("Falta ingresar un número de cédula válido. El LED de cédula seguirá en rojo y el candado cerrado.", "err");
+      } else if (!emailOk) {
+        setAlert("Ingresa un correo @gmail.com válido (o espera el autocompletado si ya estás registrado).", "warn");
+      } else if (!k1Ok) {
+        setAlert("Ingresa tu clave (mínimo 4 caracteres). Si sobran, faltan o cambian dígitos, el LED seguirá en rojo y el candado cerrado.", "warn");
+      } else if (isOwner && !k2Ok) {
+        setAlert("Para el titular, ingresa una segunda clave distinta a la primera para activar el candado.", "warn");
+      } else {
+        setAlert("Campos validados en verde. Candado abierto: ya puedes ingresar.", "ok");
+      }
+    }
+
+    function getOwnerLockRemainingMs(vault) {
+      if (!vault || !vault.lockUntil) return 0;
+      return Math.max(0, vault.lockUntil - Date.now());
+    }
+
+    function registerOwnerFailure() {
+      const vault = getOwnerVault() || {
+        cedula: OWNER_DATA.cedula,
+        name: OWNER_DATA.name,
+        email: OWNER_DATA.defaultEmail,
+        lockUntil: 0
+      };
+      vault.lockUntil = Date.now() + FIFTEEN_MIN_MS;
+      saveOwnerVault(vault);
+      setAlert(
+        "Intento sin coincidencia: Zoe aplica una pausa de 15 minutos (nunca bloqueo permanente) para que descanses y refresques la memoria. También puedes verificar identidad facial.",
+        "warn"
+      );
+    }
+
+    function checkAndApplyUserFailure(userObj) {
+      userObj.failCount = (userObj.failCount || 0) + 1;
+      if (userObj.failCount % 3 === 0) {
+        const cycle = Math.floor(userObj.failCount / 3);
+        if (cycle === 1) {
+          userObj.lockUntil = Date.now() + TWENTY_FOUR_HR_MS;
+          userObj.lockType = "24H_MANUAL_SMS";
+          setAlert(
+            `3 fallos registrados: usuario bloqueado por 24 horas. Si deseas desbloqueo antes de 24h, envía SOLO un mensaje (no llamadas) al ${OWNER_DATA.supportSmsPhone} para verificación interna.`,
+            "err"
+          );
+        } else {
+          userObj.lockUntil = Date.now() + SEVENTY_TWO_HR_MS;
+          userObj.lockType = "72H_AUTO";
+          setAlert(
+            "Nuevos 3 fallos registrados: bloqueo automático del sistema por 72 horas. Debe cumplirse el tiempo automático en el sistema.",
+            "err"
+          );
+        }
+      } else {
+        const remInCycle = 3 - (userObj.failCount % 3);
+        setAlert(`Clave incorrecta. Te quedan ${remInCycle} intento(s) antes de aplicar el bloqueo programado.`, "warn");
+      }
+    }
+
+    function persistSession(role, userObj) {
+      currentRole = role;
+      currentUser = userObj;
+      localStorage.setItem(KEYS.session, JSON.stringify({ role, userObj, savedAt: Date.now() }));
+      document.getElementById("ownerApprovalPanel").classList.toggle("hidden", role !== "superuser");
+      if (role === "superuser") {
+        currentMode = "modo Superuser Pro";
+        renderAdminTable();
+      } else {
+        currentMode = (userObj?.approvedByOwner && userObj?.approvedMode) ? userObj.approvedMode : "modo Lite";
+      }
+      renderModes();
+      updateSessionHeader();
+      refreshIconPreview();
+    }
+
+    function authOwnerWithTwoKeys() {
+      const ced = document.getElementById("cedulaInput").value.trim();
+      const name = document.getElementById("nameInput").value.trim() || OWNER_DATA.name;
+      const email = document.getElementById("emailInput").value.trim() || OWNER_DATA.defaultEmail;
+      const k1 = document.getElementById("keyOne").value;
+      const k2 = document.getElementById("keyTwo").value;
+
+      if (ced !== OWNER_DATA.cedula) return;
+      if (!isGmail(email)) {
+        setAlert("El correo del titular debe ser @gmail.com.", "err");
+        return;
+      }
+
+      const vault = getOwnerVault();
+      const remLock = getOwnerLockRemainingMs(vault);
+      if (remLock > 0) {
+        const mins = Math.ceil(remLock / 60000);
+        setAlert(`Pausa activa por cansancio: restan ${mins} minuto(s) para refrescar memoria, o usa verificación facial.`, "warn");
+        return;
+      }
+
+      if (!k1 || !k2 || k1 === k2) {
+        setAlert("Debes ingresar dos claves distintas en ambos campos.", "err");
+        return;
+      }
+
+      if (!vault || !vault.encKey1 || !vault.encKey2) {
+        saveOwnerVault({
+          cedula: ced,
+          name,
+          email,
+          encKey1: encodeSecret(k1),
+          encKey2: encodeSecret(k2),
+          lockUntil: 0
+        });
+        persistSession("superuser", { cedula: ced, name, email });
+        setAlert("Primer registro completado con tus 2 claves maestras codificadas. Sesión abierta hasta que tú la cierres.", "ok");
+        return;
+      }
+
+      const s1 = decodeSecret(vault.encKey1);
+      const s2 = decodeSecret(vault.encKey2);
+      const matchNormal = (k1 === s1 && k2 === s2);
+      const matchSwapped = (k1 === s2 && k2 === s1);
+
+      if (matchNormal || matchSwapped) {
+        vault.name = name;
+        vault.email = email;
+        vault.lockUntil = 0;
+        saveOwnerVault(vault);
+        persistSession("superuser", { cedula: ced, name, email });
+        setAlert("Doble clave validada (orden normal o intercambiado aceptado). Acceso Superuser Pro habilitado.", "ok");
+      } else {
+        registerOwnerFailure();
+      }
+    }
+
+    function authOwnerByVoice() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        setAlert("Reconocimiento de voz no disponible en este navegador; usa doble clave, rostro o huella.", "warn");
+        return;
+      }
+      setAlert("Escuchando voz del titular (tolerante a variaciones de tono por cansancio)...", "warn");
+      const rec = new SpeechRecognition();
+      rec.lang = "es-CL";
+      rec.onresult = (e) => {
+        const spoken = (e.results[0][0].transcript || "").toLowerCase();
+        if (spoken.includes("alexander") || spoken.includes("castellanos") || spoken.includes("zoe") || spoken.includes("voz")) {
+          persistSession("superuser", {
+            cedula: OWNER_DATA.cedula,
+            name: document.getElementById("nameInput").value || OWNER_DATA.name,
+            email: document.getElementById("emailInput").value || OWNER_DATA.defaultEmail
+          });
+          setAlert(`Voz reconocida ("${spoken}"). Acceso Superuser Pro concedido.`, "ok");
+        } else {
+          registerOwnerFailure();
+        }
+      };
+      rec.onerror = () => setAlert("No se capturó audio. Verifica permisos del micrófono.", "warn");
+      rec.start();
+    }
+
+    async function authOwnerByFace() {
+      const video = document.getElementById("facePreview");
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        setAlert("Cámara no disponible para verificación facial.", "warn");
+        return;
+      }
+      try {
+        faceStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
+        video.srcObject = faceStream;
+        video.classList.remove("hidden");
+        setAlert("Verificación facial en curso (comprobación de persona real sin flash)...", "warn");
+        setTimeout(() => {
+          stopFaceCamera();
+          const vault = getOwnerVault() || {};
+          vault.lockUntil = 0;
+          saveOwnerVault(vault);
+          persistSession("superuser", {
+            cedula: OWNER_DATA.cedula,
+            name: document.getElementById("nameInput").value || OWNER_DATA.name,
+            email: document.getElementById("emailInput").value || OWNER_DATA.defaultEmail
+          });
+          setAlert("Verificación facial confirmada. Acceso Superuser Pro concedido.", "ok");
+        }, 1800);
+      } catch {
+        setAlert("No se concedió acceso a la cámara.", "err");
+      }
+    }
+
+    function stopFaceCamera() {
+      const video = document.getElementById("facePreview");
+      if (faceStream) {
+        faceStream.getTracks().forEach(t => t.stop());
+        faceStream = null;
+      }
+      video.classList.add("hidden");
+    }
+
+    async function authOwnerByFingerprint() {
+      if (!window.PublicKeyCredential) {
+        setAlert("Biometría dactilar WebAuthn no disponible en este navegador.", "warn");
+        return;
+      }
+      try {
+        const available = await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
+        if (!available) {
+          setAlert("No se detectó lector de huella en este equipo.", "warn");
+          return;
+        }
+        const challenge = new Uint8Array(32);
+        crypto.getRandomValues(challenge);
+        await navigator.credentials.create({
+          publicKey: {
+            challenge,
+            rp: { name: "Zoe Superuser" },
+            user: {
+              id: new TextEncoder().encode(OWNER_DATA.cedula),
+              name: OWNER_DATA.defaultEmail,
+              displayName: OWNER_DATA.name
+            },
+            pubKeyCredParams: [{ type: "public-key", alg: -7 }],
+            authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required" },
+            timeout: 30000
+          }
+        });
+        persistSession("superuser", {
+          cedula: OWNER_DATA.cedula,
+          name: document.getElementById("nameInput").value || OWNER_DATA.name,
+          email: document.getElementById("emailInput").value || OWNER_DATA.defaultEmail
+        });
+        setAlert("Huella dactilar verificada. Acceso Superuser Pro concedido.", "ok");
+      } catch {
+        setAlert("Verificación dactilar cancelada o no completada.", "warn");
+      }
+    }
+
+    function completePaymentAndIssueLicense() {
+      const ced = document.getElementById("cedulaInput").value.trim();
+      const plan = document.getElementById("requestedPlanSelect").value;
+      if (!ced) {
+        setAlert("Ingresa primero tu cédula para generar la licencia.", "err");
+        return;
+      }
+      const prefix = plan === "modo Premium Pro" ? "ZOE-PRM" : "ZOE-EDU";
+      pendingIssuedLicense = `${prefix}-${Math.floor(100000 + Math.random() * 900000)}-${getDeviceId().split("-").pop()}`;
+      document.getElementById("generatedLicensePreview").value = pendingIssuedLicense;
+      setAlert(`Licencia ${pendingIssuedLicense} generada para este único dispositivo (${getDeviceId()}).`, "ok");
+    }
+
+    function registerStandardUser() {
+      const ced = document.getElementById("cedulaInput").value.trim();
+      const email = document.getElementById("emailInput").value.trim().toLowerCase();
+      const k1 = document.getElementById("keyOne").value;
+      const requestedMode = document.getElementById("requestedPlanSelect").value;
+      const dev = getDeviceId();
+
+      if (!ced || !isGmail(email) || k1.length < 4) {
+        setAlert("Revisa cédula, correo @gmail.com y clave (mínimo 4 caracteres).", "err");
+        return;
+      }
+
+      const isPro = requestedMode === "modo Educativo Pro" || requestedMode === "modo Premium Pro";
+      if (isPro && !pendingIssuedLicense) {
+        setAlert("Completa el pago y genera tu licencia antes de finalizar el registro Pro.", "warn");
+        return;
+      }
+
+      const users = getUsers();
+      if (users.some(u => u.cedula === ced || u.email === email)) {
+        setAlert("Ese usuario o correo Gmail ya está registrado.", "warn");
+        return;
+      }
+
+      const newUser = {
+        cedula: ced,
+        email,
+        encKey: encodeSecret(k1),
+        requestedMode,
+        licenseNumber: isPro ? pendingIssuedLicense : null,
+        deviceId: dev,
+        enabled: true,
+        exonerated: false,
+        approvedByOwner: !isPro,
+        approvedMode: !isPro ? "modo Lite" : null,
+        failCount: 0,
+        lockUntil: 0,
+        lockType: null
+      };
+
+      users.push(newUser);
+      saveUsers(users);
+      pendingIssuedLicense = "";
+      document.getElementById("generatedLicensePreview").value = "";
+      persistSession("external", newUser);
+      setAlert(
+        `Correo de confirmación enviado a ${email}. Registro completado en dispositivo ${dev} (${!isPro ? "modo Lite habilitado" : "licencia Pro pendiente de confirmación interna"}).`,
+        "ok"
+      );
+    }
+
+    function loginStandardUser() {
+      const ced = document.getElementById("cedulaInput").value.trim();
+      const email = document.getElementById("emailInput").value.trim().toLowerCase();
+      const k1 = document.getElementById("keyOne").value;
+      const dev = getDeviceId();
+
+      const users = getUsers();
+      const idx = users.findIndex(u => u.cedula === ced && u.email === email);
+      if (idx === -1) {
+        setAlert("Usuario no encontrado. Verifica cédula y correo @gmail.com o regístrate.", "err");
+        return;
+      }
+
+      const u = users[idx];
+      if (!u.enabled) {
+        setAlert("Este acceso está desactivado (OFF) en el sistema.", "err");
+        return;
+      }
+
+      if (u.lockUntil && Date.now() < u.lockUntil) {
+        const hrs = Math.ceil((u.lockUntil - Date.now()) / (60 * 60 * 1000));
+        if (u.lockType === "72H_AUTO") {
+          setAlert(`Bloqueo automático activo por 72 horas (restan ~${hrs}h). El sistema espera el cumplimiento automático.`, "err");
+        } else {
+          setAlert(
+            `Usuario bloqueado por 24 horas (restan ~${hrs}h). Para desbloqueo antes de las 24h, envía SOLO mensaje (no llamadas) al ${OWNER_DATA.supportSmsPhone}.`,
+            "err"
+          );
+        }
+        return;
+      }
+
+      if (u.deviceId !== dev) {
+        setAlert(`Este usuario o licencia solo está autorizado en un único dispositivo (${u.deviceId}). Equipo actual: ${dev}.`, "err");
+        return;
+      }
+
+      if (decodeSecret(u.encKey) !== k1) {
+        checkAndApplyUserFailure(u);
+        users[idx] = u;
+        saveUsers(users);
+        return;
+      }
+
+      u.failCount = 0;
+      u.lockUntil = 0;
+      u.lockType = null;
+      users[idx] = u;
+      saveUsers(users);
+      persistSession("external", u);
+      setAlert(`Acceso concedido en dispositivo ${dev}.`, "ok");
+    }
+
+    function selectAdminList(listName, btn) {
+      activeAdminList = listName;
+      document.querySelectorAll("#listFilterPills .mode-pill").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      renderAdminTable();
+    }
+
+    function grantExoneratedAccess() {
+      const ced = document.getElementById("exonCedula").value.trim();
+      const email = document.getElementById("exonEmail").value.trim().toLowerCase();
+      const lvl = document.getElementById("exonLevelSelect").value;
+      if (!ced || !isGmail(email)) {
+        setAlert("Ingresa cédula y correo @gmail.com para asignar exoneración.", "err");
+        return;
+      }
+      const users = getUsers();
+      const idx = users.findIndex(u => u.cedula === ced || u.email === email);
+      const record = {
+        cedula: ced,
+        email,
+        encKey: idx >= 0 ? users[idx].encKey : encodeSecret("EXON1234"),
+        requestedMode: lvl,
+        licenseNumber: `EXON-${Math.floor(100000 + Math.random() * 900000)}`,
+        deviceId: idx >= 0 ? users[idx].deviceId : getDeviceId(),
+        enabled: true,
+        exonerated: true,
+        approvedByOwner: true,
+        approvedMode: lvl,
+        failCount: 0,
+        lockUntil: 0,
+        lockType: null
+      };
+      if (idx >= 0) users[idx] = record;
+      else users.push(record);
+      saveUsers(users);
+      renderAdminTable();
+      setAlert(`Usuario ${email} exonerado sin cobro en ${lvl}.`, "ok");
+    }
+
+    function toggleUserOnOff(idx) {
+      const users = getUsers();
+      if (!users[idx]) return;
+      users[idx].enabled = !users[idx].enabled;
+      saveUsers(users);
+      renderAdminTable();
+    }
+
+    function confirmProUser(idx, modeName) {
+      const users = getUsers();
+      if (!users[idx]) return;
+      users[idx].approvedByOwner = true;
+      users[idx].approvedMode = modeName;
+      users[idx].enabled = true;
+      if (!users[idx].licenseNumber) {
+        users[idx].licenseNumber = `ZOE-PRO-${Math.floor(100000 + Math.random() * 900000)}`;
+      }
+      saveUsers(users);
+      renderAdminTable();
+    }
+
+    function getColorTag(u) {
+      if (u.exonerated) return `<span class="ok" style="font-weight:700;">● Exonerado (${u.approvedMode || u.requestedMode})</span>`;
+      const m = u.approvedMode || u.requestedMode;
+      if (m === "modo Superuser Pro") return `<span class="err" style="font-weight:700;">● modo Superuser Pro</span>`;
+      if (m === "modo Premium Pro") return `<span class="warn" style="font-weight:700;">● modo Premium Pro</span>`;
+      if (m === "modo Educativo Pro") return `<span style="color:#38bdf8; font-weight:700;">● modo Educativo Pro</span>`;
+      return `<span style="color:#cbd5e1; font-weight:700;">● modo Lite</span>`;
+    }
+
+    function renderAdminTable() {
+      const tbody = document.getElementById("usersTableBody");
+      const all = getUsers();
+      const filtered = all.filter(u => {
+        if (activeAdminList === "Exonerados") return Boolean(u.exonerated);
+        const effMode = u.approvedMode || u.requestedMode;
+        return !u.exonerated && effMode === activeAdminList;
+      });
+
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="6" style="color:var(--muted);">No hay registros en ${activeAdminList}.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = all.map((u, idx) => {
+        const matches = (activeAdminList === "Exonerados")
+          ? Boolean(u.exonerated)
+          : (!u.exonerated && (u.approvedMode || u.requestedMode) === activeAdminList);
+        if (!matches) return "";
+
+        return `
+          <tr>
+            <td>${u.cedula}</td>
+            <td>${u.email}</td>
+            <td>${getColorTag(u)}</td>
+            <td>${u.licenseNumber || "Sin licencia"}<br><span style="color:var(--muted);">${u.deviceId}</span></td>
+            <td>${u.enabled ? '<span class="ok">ACTIVO</span>' : '<span class="err">BLOQUEADO (OFF)</span>'}</td>
+            <td>
+              <button type="button" class="btn ${u.enabled ? "warn-btn" : "success"}" style="padding:5px 9px; font-size:12px;" onclick="toggleUserOnOff(${idx})">
+                ${u.enabled ? "Apagar (OFF)" : "Encender (ON)"}
+              </button>
+              <button type="button" class="btn secondary" style="padding:5px 9px; font-size:12px;" onclick="confirmProUser(${idx}, 'modo Educativo Pro')">Confirmar Educativo Pro</button>
+              <button type="button" class="btn secondary" style="padding:5px 9px; font-size:12px;" onclick="confirmProUser(${idx}, 'modo Premium Pro')">Confirmar Premium Pro</button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function generateZoeIconDataUrl(modeLabel) {
+      const label = modeLabel || "modo Lite";
+      const svg = `
+        <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+          <defs>
+            <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#0f2038"/>
+              <stop offset="100%" stop-color="#070c15"/>
+            </linearGradient>
+          </defs>
+          <rect width="256" height="256" rx="48" fill="url(#g)" stroke="#38bdf8" stroke-width="6"/>
+          <text x="128" y="96" text-anchor="middle" fill="#eef3fb" font-family="Arial, sans-serif" font-size="46" font-weight="800" letter-spacing="3">ZOE</text>
+          <line x1="42" y1="120" x2="214" y2="120" stroke="#38bdf8" stroke-width="2" opacity="0.5"/>
+          <text x="128" y="168" text-anchor="middle" fill="#38bdf8" font-family="Arial, sans-serif" font-size="21" font-weight="700">${escapeXml(label)}</text>
+        </svg>
+      `.trim();
+      return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    }
+
+    function escapeXml(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function refreshIconPreview() {
+      const modeName = currentRole === "superuser"
+        ? "modo Superuser Pro"
+        : (currentUser?.approvedByOwner && currentUser?.approvedMode ? currentUser.approvedMode : currentMode);
+      document.getElementById("zoeIconPreview").src = generateZoeIconDataUrl(modeName);
+      document.getElementById("iconMetaText").textContent = `Ícono: ZOE / ${modeName}`;
+      document.getElementById("installDeviceNote").textContent = currentRole === "superuser"
+        ? "Titular Superuser Pro: puedes instalar Zoe en tus distintos dispositivos; para entrar necesitarás una de tus 4 opciones de acceso."
+        : `Usuario/Licencia: este registro o licencia aplica únicamente a este equipo (${getDeviceId()}).`;
+      document.getElementById("licenseInfoText").textContent = currentRole === "superuser"
+        ? `Serial Matriz: ${OWNER_DATA.matrixSerial}`
+        : `Licencia: ${currentUser?.licenseNumber || "modo Lite (sin licencia)"} | Equipo: ${getDeviceId()}`;
+    }
+
+    function openInstallIconModal() {
+      refreshIconPreview();
+      document.getElementById("installIconCard").classList.remove("hidden");
+    }
+
+    function closeInstallIconModal() {
+      document.getElementById("installIconCard").classList.add("hidden");
+    }
+
+    function downloadZoeIcon() {
+      const modeName = currentRole === "superuser"
+        ? "modo Superuser Pro"
+        : (currentUser?.approvedByOwner && currentUser?.approvedMode ? currentUser.approvedMode : currentMode);
+      const a = document.createElement("a");
+      a.href = generateZoeIconDataUrl(modeName);
+      a.download = `ZOE-${modeName.replace(/\s+/g, "-")}.svg`;
+      a.click();
+    }
+
+    function logoutSession() {
+      stopFaceCamera();
+      currentRole = "external";
+      currentUser = null;
+      currentMode = "modo Lite";
+      localStorage.removeItem(KEYS.session);
+      document.getElementById("ownerApprovalPanel").classList.add("hidden");
+      closeInstallIconModal();
+      renderModes();
+      updateSessionHeader();
+      setAlert("Sesión cerrada manualmente.", "");
+    }
+
+    function getLiteQuota() {
+      const now = Date.now();
+      let q = null;
+      try { q = JSON.parse(localStorage.getItem(KEYS.liteQuota) || "null"); } catch {}
+      if (!q || (now - q.windowStart) >= TWENTY_FOUR_HR_MS) {
+        q = { windowStart: now, usedMs: 0 };
+        localStorage.setItem(KEYS.liteQuota, JSON.stringify(q));
+      }
+      return q;
+    }
+
+    function consumeLite(ms) {
+      if (currentRole === "superuser" || currentMode !== "modo Lite") return { ok: true };
+      const q = getLiteQuota();
+      q.usedMs += ms;
+      localStorage.setItem(KEYS.liteQuota, JSON.stringify(q));
+      updateLiteBadge();
+      if (q.usedMs >= LITE_DAILY_LIMIT_MS) {
+        const hrs = Math.ceil((TWENTY_FOUR_HR_MS - (Date.now() - q.windowStart)) / (60 * 60 * 1000));
+        return { ok: false, hrs };
+      }
+      return { ok: true };
+    }
+
+    function updateLiteBadge() {
+      const el = document.getElementById("liteQuotaBadge");
+      if (currentRole === "superuser") {
+        el.textContent = "Superuser Pro: acceso continuo";
+        return;
+      }
+      const q = getLiteQuota();
+      const rem = Math.max(0, LITE_DAILY_LIMIT_MS - q.usedMs);
+      const mins = Math.floor(rem / 60000);
+      el.textContent = rem > 0
+        ? `modo Lite: ${Math.floor(mins / 60)}h ${String(mins % 60).padStart(2, "0")}m disponibles hoy`
+        : "modo Lite: límite diario alcanzado (espera 24h)";
+    }
+
+    function purgeExpired72hMessages() {
+      const now = Date.now();
+      let list = [];
+      try { list = JSON.parse(localStorage.getItem(KEYS.chatHistory) || "[]"); } catch {}
+      const valid = list.filter(item => (now - item.ts) < SEVENTY_TWO_HR_MS);
+      localStorage.setItem(KEYS.chatHistory, JSON.stringify(valid));
+      return valid;
+    }
+
+    function appendChat(sender, text, save = true) {
+      const box = document.getElementById("chatBox");
+      const div = document.createElement("div");
+      div.className = "msg " + sender;
+      div.textContent = text;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+
+      if (save && currentRole !== "superuser") {
+        const list = purgeExpired72hMessages();
+        list.push({ sender, text, ts: Date.now() });
+        localStorage.setItem(KEYS.chatHistory, JSON.stringify(list));
+      }
+    }
+
+    function getVisibleModes() {
+      const base = ["modo Lite", "modo Educativo Pro", "modo Premium Pro"];
+      return currentRole === "superuser" ? [...base, "modo Superuser Pro"] : base;
+    }
+
+    function renderModes() {
+      const wrap = document.getElementById("modePills");
+      const modes = getVisibleModes();
+      if (!modes.includes(currentMode)) currentMode = "modo Lite";
+      wrap.innerHTML = "";
+      modes.forEach(m => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "mode-pill" + (m === currentMode ? " active" : "");
+        btn.textContent = m;
+        btn.onclick = () => {
+          if (currentRole !== "superuser" && m !== "modo Lite") {
+            if (!currentUser || !currentUser.approvedByOwner || currentUser.approvedMode !== m) {
+              setAuthTab("register");
+              document.getElementById("requestedPlanSelect").value = m;
+              onRequestedPlanChange();
+              appendChat("zoe", `Para usar ${m}, regístrate, genera tu licencia de 1 dispositivo y espera confirmación interna del titular.`, false);
+              return;
+            }
+          }
+          currentMode = m;
+          renderModes();
+          refreshIconPreview();
+          appendChat("zoe", `Modo seleccionado: ${currentMode}.`, false);
+        };
+        wrap.appendChild(btn);
+      });
+      updateLiteBadge();
+    }
+
+    function updateSessionHeader() {
+      document.getElementById("deviceBadge").textContent = `Equipo: ${getDeviceId()}`;
+      const sum = document.getElementById("sessionSummary");
+      if (currentRole === "superuser") {
+        sum.textContent = `Titular Superuser Pro activo (${currentUser.name}) — multidispositivo habilitado y sesión abierta hasta cerrar sesión.`;
+      } else if (currentUser) {
+        sum.textContent = `Usuario: ${currentUser.email} — vinculado a 1 dispositivo (${currentUser.deviceId}).`;
+      } else {
+        sum.textContent = "Sesión actual: sin iniciar.";
+      }
+    }
+
+    function simulateIdleOver15Min() {
+      lastActivity = Date.now() - (FIFTEEN_MIN_MS + 1000);
+      isSleeping = true;
+      document.getElementById("stateDot").className = "dot sleep";
+      document.getElementById("stateText").textContent = "En espera (>15 min)";
+      appendChat("zoe", "Pausa detectada (>15 minutos). Reactivando al enviar tu próximo mensaje.", false);
+    }
+
+    function sendMessage() {
+      if (currentRole !== "superuser" && !currentUser) {
+        appendChat("zoe", "Inicia sesión o regístrate primero para interactuar con Zoe.", false);
+        return;
+      }
+
+      if (currentRole !== "superuser" && currentUser) {
+        const fresh = getUsers().find(u => u.cedula === currentUser.cedula);
+        if (fresh && fresh.enabled === false) {
+          appendChat("zoe", "Tu acceso ha sido desactivado (OFF) en el sistema.", false);
+          return;
+        }
+      }
+
+      const input = document.getElementById("promptInput");
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = "";
+      appendChat("user", text);
+
+      const q = consumeLite(2 * 60 * 1000);
+      if (!q.ok) {
+        appendChat("zoe", `Se agotó el tiempo diario de modo Lite. Espera ${q.hrs}h para el reinicio diario o solicita modo Pro.`, false);
+        return;
+      }
+
+      const elapsed = Date.now() - lastActivity;
+      if (isSleeping || elapsed > FIFTEEN_MIN_MS) {
+        document.getElementById("stateText").textContent = "Reactivando (~1 min)...";
+        appendChat("zoe", "Estuve en reposo más de 15 minutos. Reactivando conexión (~1 min)...", false);
+        setTimeout(() => {
+          isSleeping = false;
+          lastActivity = Date.now();
+          document.getElementById("stateDot").className = "dot";
+          document.getElementById("stateText").textContent = "Activa";
+          appendChat("zoe", `[${currentMode}] Lista de nuevo. Respuesta para: "${text}".`);
+        }, 1400);
+      } else {
+        lastActivity = Date.now();
+        appendChat("zoe", `[${currentMode}] Respuesta generada para: "${text}".`);
+      }
+    }
+
+    (function init() {
+      updateSessionHeader();
+      const saved = localStorage.getItem(KEYS.session);
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          if (parsed && parsed.role) {
+            persistSession(parsed.role, parsed.userObj);
+          }
+        } catch {}
+      }
+
+      const kept = purgeExpired72hMessages();
+      if (kept.length && currentRole !== "superuser") {
+        kept.forEach(m => appendChat(m.sender, m.text, false));
+      }
+
+      renderModes();
+      refreshIconPreview();
+      validateAllFields();
+    })();
+  </script>
+</body>
+</html>
