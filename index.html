@@ -149,13 +149,13 @@
       <div id="portalLogin">
         <h2>Entrada de Usuario</h2>
         <p style="color:var(--muted); font-size:0.88rem; margin-top:-6px;">
-          Ingresa tu cédula y tu clave registrada. Usa el botón <strong>Ver</strong> para revisar lo que escribes.
+          Ejemplo de cédula: <strong>10000000</strong> (sin puntos ni guiones). Usa el botón <strong>Ver</strong> para revisar tu clave.
         </p>
 
         <div class="grid-2">
           <div>
-            <label>Número de Cédula (sin puntos ni guiones)</label>
-            <input id="loginCedula" type="text" placeholder="Ej: 10433935" oninput="onCedulaLookup('login')" />
+            <label>Número de Cédula (ejemplo: 10000000)</label>
+            <input id="loginCedula" type="text" value="10000000" placeholder="10000000" oninput="onCedulaLookup('login')" />
           </div>
           <div>
             <label>Nombre y Apellido</label>
@@ -211,13 +211,13 @@
       <div id="portalRegister" class="hidden">
         <h2>Registro de Usuario</h2>
         <p style="color:var(--muted); font-size:0.88rem; margin-top:-6px;">
-          Valida tu cédula autorizada y registra tu clave. Usa el botón <strong>Ver</strong> para revisar ambas claves y confirmar que sean iguales.
+          Ejemplo de cédula: <strong>10000000</strong> (sin puntos ni guiones). Usa el botón <strong>Ver</strong> para revisar ambas claves.
         </p>
 
         <div class="grid-2">
           <div>
-            <label>Número de Cédula (sin puntos ni guiones)</label>
-            <input id="regCedula" type="text" placeholder="Ej: 10433935, 279276795 o 33323644" oninput="onCedulaLookup('register')" />
+            <label>Número de Cédula (ejemplo: 10000000)</label>
+            <input id="regCedula" type="text" value="10000000" placeholder="10000000" oninput="onCedulaLookup('register')" />
           </div>
           <div>
             <label>Nombre y Apellido</label>
@@ -445,7 +445,7 @@
         .maybeSingle();
 
       if (error || !data) {
-        showAuthAlert("Cédula no autorizada en el registro exclusivo de Zoe.", "err");
+        showAuthAlert("Cédula de ejemplo '10000000' no está en Supabase (solo se muestran ejemplos).", "info");
         return;
       }
 
@@ -604,6 +604,8 @@
       currentUser = null;
       recognizedLoginUser = null;
       recognizedRegUser = null;
+      document.getElementById("loginCedula").value = "10000000";
+      document.getElementById("regCedula").value = "10000000";
       document.getElementById("loginPass").value = "";
       document.getElementById("regPass1").value = "";
       document.getElementById("regPass2").value = "";
@@ -614,6 +616,7 @@
       document.getElementById("viewDashboard").classList.add("hidden");
       document.getElementById("btnLogout").classList.add("hidden");
       document.getElementById("viewAuth").classList.remove("hidden");
+      onCedulaLookup(activePortal);
     }
 
     async function loadAllUsers() {
@@ -730,6 +733,8 @@
           pill.textContent = "Realtime: " + status;
         }
       });
+
+    onCedulaLookup("login");
   </script>
 </body>
 </html>
