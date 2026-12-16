@@ -82,7 +82,6 @@
     .alert-err { background: #450a0a; border-color: #b91c1c; color: #fecaca; }
     .alert-ok { background: #064e3b; border-color: #059669; color: #a7f3d0; }
 
-    /* Acordeones */
     details.acc {
       background: var(--card); border: 1px solid var(--border);
       border-radius: 10px; margin-bottom: 10px; overflow: hidden;
@@ -125,7 +124,6 @@
   </div>
 
   <div class="container">
-    <!-- DOS PORTALES SEPARADOS: ENTRADA DE USUARIO Y REGISTRO DE USUARIO -->
     <div id="viewAuth" class="box">
       <div class="portal-switcher">
         <button id="tabLogin" type="button" class="portal-tab active-login" onclick="switchPortal('login')">
@@ -166,7 +164,6 @@
           </div>
         </div>
 
-        <!-- Verificación de 8 dígitos para el Titular -->
         <div id="loginOwner8Box" class="box hidden" style="margin-top:14px; background:#030712; border-color:#06b6d4;">
           <h3 style="color:var(--cyan); font-size:0.98rem;">Verificación de Titular — Código de 8 Dígitos</h3>
           <p style="font-size:0.84rem; color:var(--muted); margin:4px 0 10px;">
@@ -178,8 +175,8 @@
               <input id="login8Code" type="text" maxlength="8" placeholder="Ingresa los 8 dígitos" />
             </div>
             <div>
-              <label>Serial Matriz del Titular</label>
-              <input id="loginSerialMatriz" type="password" placeholder="Serial Matriz de seguridad" />
+              <label>Serial Matriz del Titular (generado/vinculado automáticamente)</label>
+              <input id="loginSerialMatriz" type="text" readonly value="ZXM-28K-904P#77V-ALX!402R-09" />
             </div>
           </div>
         </div>
@@ -200,13 +197,13 @@
       <div id="portalRegister" class="hidden">
         <h2>Registro de Usuario</h2>
         <p style="color:var(--muted); font-size:0.88rem; margin-top:-6px;">
-          Valida tu cédula autorizada y registra tu clave de acceso en tu primera entrada.
+          Valida tu cédula autorizada y registra tu clave. Al pulsar registrar se genera y vincula automáticamente el serial matriz / licencia.
         </p>
 
         <div class="grid-2">
           <div>
             <label>Número de Cédula (sin puntos ni guiones)</label>
-            <input id="regCedula" type="text" placeholder="Ej: 279276795 o 33323644" oninput="onCedulaLookup('register')" />
+            <input id="regCedula" type="text" placeholder="Ej: 10433935, 279276795 o 33323644" oninput="onCedulaLookup('register')" />
           </div>
           <div>
             <label>Nombre y Apellido</label>
@@ -230,7 +227,6 @@
           </div>
         </div>
 
-        <!-- Verificación de 8 dígitos para el Titular -->
         <div id="regOwner8Box" class="box hidden" style="margin-top:14px; background:#030712; border-color:#06b6d4;">
           <h3 style="color:var(--cyan); font-size:0.98rem;">Verificación de Titular — Código de 8 Dígitos</h3>
           <p style="font-size:0.84rem; color:var(--muted); margin:4px 0 10px;">
@@ -242,8 +238,8 @@
               <input id="reg8Code" type="text" maxlength="8" placeholder="Ingresa los 8 dígitos" />
             </div>
             <div>
-              <label>Serial Matriz del Titular</label>
-              <input id="regSerialMatriz" type="password" placeholder="Serial Matriz de seguridad" />
+              <label>Serial Matriz del Titular (se activará al registrar)</label>
+              <input id="regSerialPreview" type="text" readonly value="ZXM-28K-904P#77V-ALX!402R-09" />
             </div>
           </div>
         </div>
@@ -263,7 +259,7 @@
       <div id="authMsg"></div>
     </div>
 
-    <!-- VISTA INTERNA (OCULTA HASTA INICIAR SESIÓN) -->
+    <!-- VISTA INTERNA -->
     <div id="viewDashboard" class="hidden">
       <div class="box">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
@@ -275,7 +271,6 @@
         </div>
       </div>
 
-      <!-- PANEL EXCLUSIVO DEL TITULAR: 5 LISTAS EN ACORDEÓN CON ON/OFF -->
       <div id="ownerAccordionSection" class="box hidden">
         <h3>Control del Titular — 5 Listas en Acordeón (ON / OFF)</h3>
         <p style="font-size:0.84rem; color:var(--muted); margin-top:-6px;">
@@ -323,7 +318,6 @@
         </details>
       </div>
 
-      <!-- CANAL DE MENSAJES ZOE (PURGA AUTOMÁTICA 72 HORAS) -->
       <div class="box">
         <h3>Canal Zoe — Mensajería Sincronizada (Retención 72 horas)</h3>
         <div id="chatBox" class="chat-box"></div>
@@ -349,6 +343,13 @@
     let currentUser = null;
     let dynamic8Code = "";
 
+    function buildUserLicense(user, ced) {
+      if (user && user.license_number && user.license_number.trim()) return user.license_number.trim();
+      if (ced === OWNER_CEDULA) return OWNER_SERIAL;
+      const rnd = Math.random().toString(36).substring(2, 6).toUpperCase();
+      return `ZOE-${ced}-${rnd}`;
+    }
+
     function switchPortal(mode) {
       activePortal = mode;
       document.getElementById("authMsg").innerHTML = "";
@@ -357,11 +358,7 @@
       document.getElementById("portalRegister").classList.toggle("hidden", isLogin);
       document.getElementById("tabLogin").className = isLogin ? "portal-tab active-login" : "portal-tab";
       document.getElementById("tabRegister").className = !isLogin ? "portal-tab active-register" : "portal-tab";
-      if (isLogin) {
-        onCedulaLookup("login");
-      } else {
-        onCedulaLookup("register");
-      }
+      onCedulaLookup(isLogin ? "login" : "register");
     }
 
     function generate8Digits() {
@@ -418,22 +415,17 @@
       }
 
       if (isLogin && (!data.password_set || !data.password_hash)) {
-        showAuthAlert(`Usuario reconocido (${data.full_name}), pero aún no ha registrado su clave. Usa el Portal 2: Registro de Usuario.`, "info");
+        showAuthAlert(`Usuario reconocido (${data.full_name}), aún sin clave registrada. Usa el Portal 2: Registro de Usuario.`, "info");
       } else {
         showAuthAlert(`Usuario reconocido: ${data.full_name} (${data.role_title || data.approved_mode}).`, "ok");
       }
     }
 
-    function validateOwner8(ced, codeId, serialId) {
+    function validateOwner8Only(ced, codeId) {
       if (ced !== OWNER_CEDULA) return true;
       const c8 = document.getElementById(codeId).value.trim();
-      const ser = document.getElementById(serialId).value.trim();
       if (c8 !== dynamic8Code) {
         showAuthAlert("El código de 8 dígitos no coincide. Verifica el número mostrado en pantalla.", "err");
-        return false;
-      }
-      if (ser !== OWNER_SERIAL) {
-        showAuthAlert("Serial Matriz del Titular incorrecto.", "err");
         return false;
       }
       return true;
@@ -460,16 +452,19 @@
         showAuthAlert("Clave incorrecta. Verifica tu clave o usa el Portal 2 para registrarla.", "err");
         return;
       }
-      if (!validateOwner8(ced, "login8Code", "loginSerialMatriz")) return;
+      if (!validateOwner8Only(ced, "login8Code")) return;
       if (!recognizedLoginUser.enabled && ced !== OWNER_CEDULA) {
         showAuthAlert("Tu acceso está actualmente en estado OFF. Solicita activación al Titular.", "err");
         return;
       }
 
       const deviceInfo = navigator.userAgent.includes("Mobile") ? "Móvil / Android-iOS" : "Laptop / PC Escritorio";
+      const lic = buildUserLicense(recognizedLoginUser, ced);
+
       const { data: updated } = await sb
         .from("zoe_users")
         .update({
+          license_number: lic,
           terms_accepted: true,
           device_info: deviceInfo,
           last_seen: new Date().toISOString()
@@ -504,18 +499,21 @@
         showAuthAlert("Las dos claves ingresadas no coinciden.", "err");
         return;
       }
-      if (!validateOwner8(ced, "reg8Code", "regSerialMatriz")) return;
+      if (!validateOwner8Only(ced, "reg8Code")) return;
       if (!recognizedRegUser.enabled && ced !== OWNER_CEDULA) {
         showAuthAlert("Tu acceso está actualmente en estado OFF. Solicita activación al Titular.", "err");
         return;
       }
 
       const deviceInfo = navigator.userAgent.includes("Mobile") ? "Móvil / Android-iOS" : "Laptop / PC Escritorio";
+      const generatedLicense = buildUserLicense(recognizedRegUser, ced);
+
       const { data: updated, error } = await sb
         .from("zoe_users")
         .update({
           password_hash: btoa(p1),
           password_set: true,
+          license_number: generatedLicense,
           terms_accepted: true,
           device_info: deviceInfo,
           last_seen: new Date().toISOString()
@@ -525,7 +523,7 @@
         .single();
 
       if (error) {
-        showAuthAlert("Error al guardar tu clave en Supabase: " + error.message, "err");
+        showAuthAlert("Error al registrar tu clave y serial/licencia en Supabase: " + error.message, "err");
         return;
       }
 
@@ -540,7 +538,7 @@
 
       document.getElementById("dashWelcome").textContent = `Bienvenido, ${currentUser.full_name}`;
       document.getElementById("dashSubtitle").textContent =
-        `Cédula: ${currentUser.cedula} • ${currentUser.email} • Tel: ${currentUser.phone || "No registrado"}`;
+        `Cédula: ${currentUser.cedula} • ${currentUser.email} • Licencia/Serial: ${currentUser.license_number || "Generada"}`;
       document.getElementById("dashRoleBadge").textContent =
         `${currentUser.role_title || "Usuario"} — ${currentUser.approved_mode || "Premium Pro"}`;
 
@@ -563,9 +561,7 @@
       document.getElementById("regPass1").value = "";
       document.getElementById("regPass2").value = "";
       document.getElementById("login8Code").value = "";
-      document.getElementById("loginSerialMatriz").value = "";
       document.getElementById("reg8Code").value = "";
-      document.getElementById("regSerialMatriz").value = "";
       document.getElementById("authMsg").innerHTML = "";
       document.getElementById("viewDashboard").classList.add("hidden");
       document.getElementById("btnLogout").classList.add("hidden");
@@ -619,7 +615,7 @@
           <div class="user-meta">
             <div>Correo: <strong>${u.email || "-"}</strong></div>
             <div>Teléfono: <strong>${u.phone || "-"}</strong></div>
-            <div>Licencia: <strong>${u.license_number || "-"}</strong></div>
+            <div>Serial / Licencia: <strong>${u.license_number || "-"}</strong></div>
             <div>Empresa: <strong>${u.business_name || "-"}</strong></div>
             <div>Clave: <strong>${u.password_set ? "Registrada" : "Pendiente"}</strong></div>
             <div>Dispositivo: <strong>${u.device_info || "Pendiente de ingreso"}</strong></div>
