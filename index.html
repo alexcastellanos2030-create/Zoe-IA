@@ -129,7 +129,7 @@
       height: 400px; overflow-y: auto; background: #030712; border: 1px solid #1f2937;
       border-radius: 10px; padding: 12px; margin-bottom: 10px;
     }
-    .msg { padding: 9px 12px; border-radius: 10px; margin-bottom: 10px; background: #111827; border: 1px solid #1f2937; font-size: 0.88rem; }
+    .msg { padding: 9px 12px; border-radius: 10px; margin-bottom: 10px; background: #111827; border: 1px solid #1f2937; font-size: 0.88rem; white-space: pre-wrap; }
     .msg-zoe { background: #082f49; border-color: #0369a1; }
     .msg-head { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--cyan); margin-bottom: 4px; }
     .msg-att { margin-top: 6px; padding: 6px 8px; border-radius: 6px; background: #030712; font-size: 0.8rem; color: #93c5fd; }
@@ -195,7 +195,6 @@
         </button>
       </div>
 
-      <!-- PORTAL 1: ENTRADA DE USUARIO -->
       <div id="portalLogin">
         <h2>Entrada de Usuario</h2>
         <p style="color:var(--muted); font-size:0.88rem; margin-top:-6px;">
@@ -257,7 +256,6 @@
         </div>
       </div>
 
-      <!-- PORTAL 2: REGISTRO DE USUARIO -->
       <div id="portalRegister" class="hidden">
         <h2>Registro de Usuario</h2>
         <p style="color:var(--muted); font-size:0.88rem; margin-top:-6px;">
@@ -461,6 +459,7 @@
   <script>
     const SUPABASE_URL = "https://lcwjnwnkftohriqbrahh.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable_kmHNWJu4PHh_f0_USq1x2Q_UOu1BpTP";
+    const EDGE_CHAT_URL = SUPABASE_URL + "/functions/v1/zoe-chat";
     const OWNER_CEDULA = "10433935";
     const OWNER_SERIAL = "ZXM-28K-904P#77V-ALX!402R-09";
 
@@ -1032,16 +1031,38 @@
       }
     }
 
-    function buildZoeReply(userText, att) {
-      const clean = (userText || "").toLowerCase();
-      if (att) {
-        return "Recibí tu adjunto \"" + att.name + "\" (" + att.kind + ", " + att.sizeKb + " KB)" + (userText ? " junto con: \"" + userText + "\"" : "") + ".";
+    async function fetchZoeEdgeReply(userText, att) {
+      try {
+        const res = await fetch(EDGE_CHAT_URL, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + SUPABASE_ANON_KEY,
+            "apikey": SUPABASE_ANON_KEY
+          },
+          body: JSON.stringify({
+            message: userText,
+            userName: currentUser ? currentUser.full_name : "Alexander Castellanos",
+            history: localMessages.slice(-10),
+            attachment: att
+          })
+        });
+        const data = await res.json();
+        if (!res.ok || !data || !data.reply) {
+          return {
+            reply: "Recibí tu mensaje \"" + (userText || att.name) + "\". Configura o despliega la función zoe-chat y GEMINI_API_KEY en Supabase para activar la respuesta de IA.",
+            fallback: true,
+            detail: data && data.error ? data.error : "HTTP " + res.status
+          };
+        }
+        return { reply: data.reply, fallback: false };
+      } catch (err) {
+        return {
+          reply: "Recibí tu mensaje \"" + (userText || att.name) + "\". (Aún sin conexión activa con la Edge Function zoe-chat).",
+          fallback: true,
+          detail: err && err.message ? err.message : String(err)
+        };
       }
-      if (!clean) return "Mensaje recibido en Zoe.";
-      if (clean.includes("hola") || clean.includes("zoe") || clean.includes("prueba")) {
-        return "¡Aquí estoy, " + (currentUser ? currentUser.full_name : "Titular") + "! El canal de Zoe está activo.";
-      }
-      return "Zoe recibió: \"" + userText + "\".";
     }
 
     async function purgeOldMessages() {
@@ -1132,36 +1153,35 @@
       input.value = "";
       clearAttachment();
 
-      const nowIso = new Date().toISOString();
+      const userContent = text || "(Adjunto: " + att.name + ")";
       const userMsg = {
         sender_cedula: currentUser.cedula,
         sender_name: currentUser.full_name,
-        content: text || "(Adjunto: " + att.name + ")",
+        content: userContent,
         attachment: att,
-        created_at: nowIso
+        created_at: new Date().toISOString()
       };
 
+      localMessages.push(userMsg);
+      renderMessages(localMessages);
+
+      await sb.from("zoe_messages").insert({
+        sender_cedula: currentUser.cedula,
+        sender_name: currentUser.full_name,
+        content: userContent
+      });
+
+      const edgeRes = await fetchZoeEdgeReply(text, att);
       const zoeMsg = {
         sender_cedula: "ZOE-AI",
         sender_name: "Zoe IA",
-        content: buildZoeReply(text, att),
+        content: edgeRes.reply,
         attachment: null,
         created_at: new Date(Date.now() + 300).toISOString()
       };
 
-      localMessages.push(userMsg, zoeMsg);
+      localMessages.push(zoeMsg);
       renderMessages(localMessages);
-
-      const { error } = await sb.from("zoe_messages").insert({
-        sender_cedula: currentUser.cedula,
-        sender_name: currentUser.full_name,
-        content: userMsg.content
-      });
-
-      if (error) {
-        setDiag("Aviso de Supabase al guardar en zoe_messages: " + error.message);
-        return;
-      }
 
       await sb.from("zoe_messages").insert({
         sender_cedula: "ZOE-AI",
@@ -1169,7 +1189,11 @@
         content: zoeMsg.content
       });
 
-      setDiag("Mensaje guardado en Supabase y respondido por Zoe.");
+      if (edgeRes.fallback) {
+        setDiag("Aviso Edge Function zoe-chat: " + edgeRes.detail);
+      } else {
+        setDiag("Respuesta generada por IA en zoe-chat y guardada en Supabase.");
+      }
     }
 
     function buildExportText() {
