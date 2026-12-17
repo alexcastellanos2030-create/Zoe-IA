@@ -205,7 +205,7 @@
         <div class="grid-2">
           <div>
             <label>Número de Cédula (ejemplo: 10000000)</label>
-            <input id="loginCedula" type="text" value="" placeholder="10000000" oninput="onCedulaLookup('login')" onchange="onCedulaLookup('login')" />
+            <input id="loginCedula" type="text" value="" placeholder="10000000" />
           </div>
           <div>
             <label>Nombre y Apellido</label>
@@ -267,7 +267,7 @@
         <div class="grid-2">
           <div>
             <label>Número de Cédula (ejemplo: 10000000)</label>
-            <input id="regCedula" type="text" value="" placeholder="10000000" oninput="onCedulaLookup('register')" onchange="onCedulaLookup('register')" />
+            <input id="regCedula" type="text" value="" placeholder="10000000" />
           </div>
           <div>
             <label>Nombre y Apellido</label>
@@ -330,7 +330,6 @@
       <div id="authMsg"></div>
     </div>
 
-    <!-- VISTA INTERNA SEPARADA EN PESTAÑAS -->
     <div id="viewDashboard" class="hidden">
       <div class="box" style="padding:14px 20px;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
@@ -342,7 +341,6 @@
         </div>
       </div>
 
-      <!-- PESTAÑAS INDEPENDIENTES DEL PANEL -->
       <div id="dashTabsBar" class="portal-switcher" style="margin-bottom:14px;">
         <button id="tabDashZoe" type="button" class="portal-tab active-register" onclick="switchDashTab('zoe')">
           PESTAÑA 1: CANAL ZOE (ASISTENTE)
@@ -352,7 +350,6 @@
         </button>
       </div>
 
-      <!-- PESTAÑA 1: CANAL ZOE (SOLA Y AMPLIA) -->
       <div id="panelDashZoe" class="box">
         <div class="chat-header">
           <div>
@@ -412,7 +409,6 @@
         <div id="chatDiag" class="diag-box hidden"></div>
       </div>
 
-      <!-- PESTAÑA 2: CONTROL DEL TITULAR (APARTE, SIN ZOE DEBAJO) -->
       <div id="panelDashControl" class="box hidden">
         <h3>Control del Titular — 5 Listas en Acordeón (ON / OFF)</h3>
         <p style="font-size:0.84rem; color:var(--muted); margin-top:-6px;">
@@ -470,7 +466,6 @@
 
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-    let activePortal = "login";
     let recognizedLoginUser = null;
     let recognizedRegUser = null;
     let currentUser = null;
@@ -481,6 +476,21 @@
     let recognition = null;
     let isDictating = false;
     let localMessages = [];
+
+    function bindCedulaListeners() {
+      const loginInput = document.getElementById("loginCedula");
+      const regInput = document.getElementById("regCedula");
+      if (loginInput) {
+        ["input", "change", "keyup", "blur"].forEach(ev => {
+          loginInput.addEventListener(ev, () => onCedulaLookup("login"));
+        });
+      }
+      if (regInput) {
+        ["input", "change", "keyup", "blur"].forEach(ev => {
+          regInput.addEventListener(ev, () => onCedulaLookup("register"));
+        });
+      }
+    }
 
     function switchDashTab(tab) {
       const isZoe = tab === "zoe";
@@ -511,10 +521,10 @@
         return;
       }
       if (p1 === p2) {
-        hint.textContent = `Las claves coinciden (${p1.length} caracteres).`;
+        hint.textContent = "Las claves coinciden (" + p1.length + " caracteres).";
         hint.className = "match-hint match-ok";
       } else {
-        hint.textContent = `Aún no coinciden (Clave 1: ${p1.length} car. / Confirmación: ${p2.length} car.).`;
+        hint.textContent = "Aún no coinciden (Clave 1: " + p1.length + " car. / Confirmación: " + p2.length + " car.).";
         hint.className = "match-hint match-bad";
       }
     }
@@ -523,21 +533,17 @@
       if (user && user.license_number && user.license_number.trim()) return user.license_number.trim();
       if (ced === OWNER_CEDULA) return OWNER_SERIAL;
       const rnd = Math.random().toString(36).substring(2, 6).toUpperCase();
-      return `ZOE-${ced}-${rnd}`;
+      return "ZOE-" + ced + "-" + rnd;
     }
 
     function switchPortal(mode) {
-      activePortal = mode;
       document.getElementById("authMsg").innerHTML = "";
       const isLogin = mode === "login";
       document.getElementById("portalLogin").classList.toggle("hidden", !isLogin);
       document.getElementById("portalRegister").classList.toggle("hidden", isLogin);
       document.getElementById("tabLogin").className = isLogin ? "portal-tab active-login" : "portal-tab";
       document.getElementById("tabRegister").className = !isLogin ? "portal-tab active-register" : "portal-tab";
-      const cedVal = document.getElementById(isLogin ? "loginCedula" : "regCedula").value.trim();
-      if (cedVal.length >= 6) {
-        onCedulaLookup(isLogin ? "login" : "register");
-      }
+      onCedulaLookup(isLogin ? "login" : "register");
     }
 
     function ensure8Digits() {
@@ -548,10 +554,10 @@
       document.getElementById("regGenerated8Code").textContent = dynamic8Code;
     }
 
-    function showAuthAlert(msg, type = "info") {
+    function showAuthAlert(msg, type) {
       const el = document.getElementById("authMsg");
       const cls = type === "err" ? "alert alert-err" : type === "ok" ? "alert alert-ok" : "alert";
-      el.innerHTML = `<div class="${cls}">${msg}</div>`;
+      el.innerHTML = '<div class="' + cls + '">' + msg + "</div>";
     }
 
     async function onCedulaLookup(mode) {
@@ -597,7 +603,7 @@
         emailEl.value = "";
         modeEl.value = "";
         box8El.classList.add("hidden");
-        showAuthAlert(`La cédula ${ced} no figura en zoe_users.`, "err");
+        showAuthAlert("La cédula " + ced + " no figura en zoe_users.", "err");
         return;
       }
 
@@ -616,9 +622,9 @@
       }
 
       if (isLogin && (!data.password_set || !data.password_hash)) {
-        showAuthAlert(`Usuario reconocido (${data.full_name}), pero aún no tiene clave registrada en Supabase. Registra su clave en el Portal 2.`, "info");
+        showAuthAlert("Usuario reconocido (" + data.full_name + "), aún sin clave registrada. Registra su clave en el Portal 2.", "info");
       } else {
-        showAuthAlert(`Usuario reconocido: ${data.full_name} (${data.role_title || data.approved_mode}).`, "ok");
+        showAuthAlert("Usuario reconocido: " + data.full_name + " (" + (data.role_title || data.approved_mode) + ").", "ok");
       }
     }
 
@@ -627,7 +633,7 @@
       ensure8Digits();
       const c8 = document.getElementById(codeId).value.trim();
       if (!c8 || c8 !== dynamic8Code) {
-        showAuthAlert(`El código de 8 dígitos no coincide (se espera ${dynamic8Code}).`, "err");
+        showAuthAlert("El código de 8 dígitos no coincide (se espera " + dynamic8Code + ").", "err");
         return false;
       }
       return true;
@@ -646,7 +652,7 @@
         await onCedulaLookup("login");
       }
       if (!recognizedLoginUser || recognizedLoginUser.cedula !== ced) {
-        showAuthAlert(`No se encontró la cédula ${ced} en zoe_users.`, "err");
+        showAuthAlert("No se encontró la cédula " + ced + " en zoe_users.", "err");
         return;
       }
       if (!terms) {
@@ -709,7 +715,7 @@
         await onCedulaLookup("register");
       }
       if (!recognizedRegUser || recognizedRegUser.cedula !== ced) {
-        showAuthAlert(`No se encontró la cédula ${ced} en zoe_users.`, "err");
+        showAuthAlert("No se encontró la cédula " + ced + " en zoe_users.", "err");
         return;
       }
       if (!terms) {
@@ -721,7 +727,7 @@
         return;
       }
       if (p1 !== p2) {
-        showAuthAlert(`Las dos claves no son iguales (Clave 1: ${p1.length} car. / Confirmación: ${p2.length} car.). Pulsa 'Ver' para revisarlas.`, "err");
+        showAuthAlert("Las dos claves no son iguales. Pulsa 'Ver' para revisarlas.", "err");
         return;
       }
       if (!validateOwner8Only(ced, "reg8Code")) return;
@@ -761,11 +767,11 @@
       document.getElementById("viewDashboard").classList.remove("hidden");
       document.getElementById("btnLogout").classList.remove("hidden");
 
-      document.getElementById("dashWelcome").textContent = `Bienvenido, ${currentUser.full_name}`;
+      document.getElementById("dashWelcome").textContent = "Bienvenido, " + currentUser.full_name;
       document.getElementById("dashSubtitle").textContent =
-        `Cédula: ${currentUser.cedula} • ${currentUser.email} • Licencia/Serial: ${currentUser.license_number || "Generada"}`;
+        "Cédula: " + currentUser.cedula + " • " + currentUser.email + " • Licencia/Serial: " + (currentUser.license_number || "Generada");
       document.getElementById("dashRoleBadge").textContent =
-        `${currentUser.role_title || "Usuario"} — ${currentUser.approved_mode || "Premium Pro"}`;
+        (currentUser.role_title || "Usuario") + " — " + (currentUser.approved_mode || "Premium Pro");
 
       const isOwner = currentUser.cedula === OWNER_CEDULA;
       const tabCtrl = document.getElementById("tabDashControl");
@@ -841,7 +847,7 @@
     function renderUserList(containerId, users) {
       const el = document.getElementById(containerId);
       if (!users.length) {
-        el.innerHTML = `<div style="color:var(--muted); font-size:0.84rem;">Sin registros en esta categoría.</div>`;
+        el.innerHTML = '<div style="color:var(--muted); font-size:0.84rem;">Sin registros en esta categoría.</div>';
         return;
       }
       el.innerHTML = users.map(u => `
@@ -857,7 +863,7 @@
                 <button type="button" class="btn ${u.enabled ? "btn-red" : "btn-primary"}" style="padding:6px 10px; font-size:0.78rem;"
                   onclick="toggleUser('${u.cedula}', ${!u.enabled})">
                   Cambiar a ${u.enabled ? "OFF" : "ON"}
-                </button>` : `<span class="badge badge-mode">TITULAR</span>`}
+                </button>` : '<span class="badge badge-mode">TITULAR</span>'}
             </div>
           </div>
           <div class="user-meta">
@@ -901,7 +907,7 @@
         previewUrl
       };
       document.getElementById("attInfo").textContent =
-        `Adjunto (${kind}): ${file.name} (${pendingAttachment.sizeKb} KB)`;
+        "Adjunto (" + kind + "): " + file.name + " (" + pendingAttachment.sizeKb + " KB)";
       document.getElementById("attPreview").classList.remove("hidden");
       resetTwoStepSend(false);
     }
@@ -1029,13 +1035,13 @@
     function buildZoeReply(userText, att) {
       const clean = (userText || "").toLowerCase();
       if (att) {
-        return `Recibí tu adjunto "${att.name}" (${att.kind}, ${att.sizeKb} KB)${userText ? ` junto con: "${userText}"` : ""}. Listo para revisarlo y seguir construyendo.`;
+        return "Recibí tu adjunto \"" + att.name + "\" (" + att.kind + ", " + att.sizeKb + " KB)" + (userText ? " junto con: \"" + userText + "\"" : "") + ".";
       }
       if (!clean) return "Mensaje recibido en Zoe.";
       if (clean.includes("hola") || clean.includes("zoe") || clean.includes("prueba")) {
-        return `¡Aquí estoy, ${currentUser ? currentUser.full_name : "Titular"}! El canal de Zoe está activo y respondiendo en vivo.`;
+        return "¡Aquí estoy, " + (currentUser ? currentUser.full_name : "Titular") + "! El canal de Zoe está activo.";
       }
-      return `Zoe recibió: "${userText}".`;
+      return "Zoe recibió: \"" + userText + "\".";
     }
 
     async function purgeOldMessages() {
@@ -1053,7 +1059,7 @@
         .limit(100);
 
       if (error) {
-        setDiag("Diagnóstico Supabase (zoe_messages): " + error.message + ". Mostrando historial local de sesión.");
+        setDiag("Diagnóstico Supabase (zoe_messages): " + error.message);
         renderMessages(localMessages);
         return;
       }
@@ -1075,41 +1081,38 @@
     function renderMessages(list) {
       const box = document.getElementById("chatBox");
       if (!list || !list.length) {
-        box.innerHTML = `<div style="color:var(--muted); font-size:0.84rem;">No hay mensajes recientes (retención automática de 72 horas). Escribe o dicta para probar a Zoe.</div>`;
+        box.innerHTML = '<div style="color:var(--muted); font-size:0.84rem;">No hay mensajes recientes (retención automática de 72 horas).</div>';
         return;
       }
       box.innerHTML = list.map(m => {
         const isZoe = m.sender_cedula === "ZOE-AI";
         let attHtml = "";
         if (m.attachment) {
-          attHtml = `<div class="msg-att">Adjunto (${m.attachment.kind}): <strong>${m.attachment.name}</strong> (${m.attachment.sizeKb} KB)`;
+          attHtml = '<div class="msg-att">Adjunto (' + m.attachment.kind + "): <strong>" + escapeHtml(m.attachment.name) + "</strong> (" + m.attachment.sizeKb + " KB)";
           if (m.attachment.kind === "image" && m.attachment.previewUrl) {
-            attHtml += `<img src="${m.attachment.previewUrl}" alt="${m.attachment.name}" />`;
+            attHtml += '<img src="' + m.attachment.previewUrl + '" alt="' + escapeHtml(m.attachment.name) + '" />';
           } else if (m.attachment.kind === "video" && m.attachment.previewUrl) {
-            attHtml += `<video src="${m.attachment.previewUrl}" controls></video>`;
+            attHtml += '<video src="' + m.attachment.previewUrl + '" controls></video>';
           }
-          attHtml += `</div>`;
+          attHtml += "</div>";
         }
-        return `
-          <div class="msg ${isZoe ? "msg-zoe" : ""}">
-            <div class="msg-head">
-              <span>${m.sender_name || m.sender_cedula || "Usuario"}</span>
-              <span>${new Date(m.created_at).toLocaleString()}</span>
-            </div>
-            <div>${escapeHtml(m.content || "")}</div>
-            ${attHtml}
-          </div>
-        `;
+        return (
+          '<div class="msg ' + (isZoe ? "msg-zoe" : "") + '">' +
+          '<div class="msg-head"><span>' + escapeHtml(m.sender_name || m.sender_cedula || "Usuario") + "</span><span>" + new Date(m.created_at).toLocaleString() + "</span></div>" +
+          "<div>" + escapeHtml(m.content || "") + "</div>" +
+          attHtml +
+          "</div>"
+        );
       }).join("");
       box.scrollTop = box.scrollHeight;
     }
 
     function escapeHtml(str) {
       return String(str)
-        .replace(/&/g, "&")
-        .replace(/</g, "<")
-        .replace(/>/g, ">")
-        .replace(/"/g, """);
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
     }
 
     async function sendMessageNow() {
@@ -1118,7 +1121,7 @@
 
       const input = document.getElementById("chatInput");
       const text = input.value.trim();
-      const att = pendingAttachment ? { ...pendingAttachment } : null;
+      const att = pendingAttachment ? Object.assign({}, pendingAttachment) : null;
 
       if (!text && !att) {
         setDiag("Escribe algo, dicta un mensaje o adjunta un archivo antes de enviar.");
@@ -1133,7 +1136,7 @@
       const userMsg = {
         sender_cedula: currentUser.cedula,
         sender_name: currentUser.full_name,
-        content: text || `(Adjunto: ${att.name})`,
+        content: text || "(Adjunto: " + att.name + ")",
         attachment: att,
         created_at: nowIso
       };
@@ -1171,7 +1174,7 @@
 
     function buildExportText() {
       return localMessages.map(m =>
-        `[${new Date(m.created_at).toLocaleString()}] ${m.sender_name || m.sender_cedula}: ${m.content}${m.attachment ? ` [Adjunto: ${m.attachment.name}]` : ""}`
+        "[" + new Date(m.created_at).toLocaleString() + "] " + (m.sender_name || m.sender_cedula) + ": " + m.content + (m.attachment ? " [Adjunto: " + m.attachment.name + "]" : "")
       ).join("\n");
     }
 
@@ -1189,21 +1192,21 @@
       }
     }
 
-    function exportChat(ext = "md") {
+    function exportChat(ext) {
       const txt = buildExportText();
       if (!txt) {
         setDiag("No hay mensajes para exportar.");
         return;
       }
-      const header = `# Zoe — Bitácora de Chat\nGenerado: ${new Date().toLocaleString()}\n\n`;
+      const header = "# Zoe — Bitácora de Chat\nGenerado: " + new Date().toLocaleString() + "\n\n";
       const blob = new Blob([header + txt], { type: "text/plain;charset=utf-8" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `zoe-chat-export.${ext}`;
+      a.download = "zoe-chat-export." + (ext || "md");
       a.click();
       URL.revokeObjectURL(url);
-      setDiag(`Conversación exportada como zoe-chat-export.${ext}`);
+      setDiag("Conversación exportada.");
     }
 
     function downloadChat() {
@@ -1216,11 +1219,13 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `zoe-mensajes-${new Date().toISOString().slice(0,10)}.txt`;
+      a.download = "zoe-mensajes-" + new Date().toISOString().slice(0, 10) + ".txt";
       a.click();
       URL.revokeObjectURL(url);
       setDiag("Archivo de mensajes descargado.");
     }
+
+    bindCedulaListeners();
 
     sb.channel("zoe-realtime")
       .on("postgres_changes", { event: "*", schema: "public", table: "zoe_users" }, () => {
