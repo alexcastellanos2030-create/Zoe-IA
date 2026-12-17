@@ -30,10 +30,10 @@
       font-size: 0.78rem; padding: 4px 10px; border-radius: 999px;
       background: #064e3b; color: #6ee7b7; border: 1px solid #059669;
     }
-    .container { max-width: 960px; margin: 24px auto; padding: 0 16px 60px; }
+    .container { max-width: 980px; margin: 20px auto; padding: 0 16px 60px; }
     .box {
       background: var(--panel); border: 1px solid var(--border);
-      border-radius: 12px; padding: 20px; margin-bottom: 18px;
+      border-radius: 12px; padding: 20px; margin-bottom: 16px;
     }
     h1, h2, h3 { margin-top: 0; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -126,7 +126,7 @@
     }
     .chat-actions-top { display: flex; gap: 6px; flex-wrap: wrap; }
     .chat-box {
-      height: 270px; overflow-y: auto; background: #030712; border: 1px solid #1f2937;
+      height: 400px; overflow-y: auto; background: #030712; border: 1px solid #1f2937;
       border-radius: 10px; padding: 12px; margin-bottom: 10px;
     }
     .msg { padding: 9px 12px; border-radius: 10px; margin-bottom: 10px; background: #111827; border: 1px solid #1f2937; font-size: 0.88rem; }
@@ -330,66 +330,30 @@
       <div id="authMsg"></div>
     </div>
 
-    <!-- VISTA INTERNA -->
+    <!-- VISTA INTERNA SEPARADA EN PESTAÑAS -->
     <div id="viewDashboard" class="hidden">
-      <div class="box">
+      <div class="box" style="padding:14px 20px;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
           <div>
-            <h2 id="dashWelcome" style="margin-bottom:4px;">Bienvenido</h2>
-            <div id="dashSubtitle" style="font-size:0.85rem; color:var(--muted);"></div>
+            <h2 id="dashWelcome" style="margin-bottom:2px; font-size:1.15rem;">Bienvenido</h2>
+            <div id="dashSubtitle" style="font-size:0.82rem; color:var(--muted);"></div>
           </div>
           <span id="dashRoleBadge" class="badge badge-mode">MODO ACTIVO</span>
         </div>
       </div>
 
-      <div id="ownerAccordionSection" class="box hidden">
-        <h3>Control del Titular — 5 Listas en Acordeón (ON / OFF)</h3>
-        <p style="font-size:0.84rem; color:var(--muted); margin-top:-6px;">
-          Haz clic en cada lista para desplegar sus expedientes y activar o suspender el acceso en tiempo real.
-        </p>
-
-        <details class="acc" open>
-          <summary>
-            <span>1. Todos los Usuarios Registrados</span>
-            <span id="cntAll" class="badge badge-mode">0</span>
-          </summary>
-          <div id="listAll" class="acc-body"></div>
-        </details>
-
-        <details class="acc">
-          <summary>
-            <span>2. Usuarios Exonerados (Nivel Premium Pro)</span>
-            <span id="cntExon" class="badge badge-on">0</span>
-          </summary>
-          <div id="listExon" class="acc-body"></div>
-        </details>
-
-        <details class="acc">
-          <summary>
-            <span>3. Usuarios Activos (Estado ON)</span>
-            <span id="cntOn" class="badge badge-on">0</span>
-          </summary>
-          <div id="listOn" class="acc-body"></div>
-        </details>
-
-        <details class="acc">
-          <summary>
-            <span>4. Usuarios Suspendidos (Estado OFF)</span>
-            <span id="cntOff" class="badge badge-off">0</span>
-          </summary>
-          <div id="listOff" class="acc-body"></div>
-        </details>
-
-        <details class="acc">
-          <summary>
-            <span>5. Pendientes de Primera Clave</span>
-            <span id="cntPending" class="badge badge-mode">0</span>
-          </summary>
-          <div id="listPending" class="acc-body"></div>
-        </details>
+      <!-- PESTAÑAS INDEPENDIENTES DEL PANEL -->
+      <div id="dashTabsBar" class="portal-switcher" style="margin-bottom:14px;">
+        <button id="tabDashZoe" type="button" class="portal-tab active-register" onclick="switchDashTab('zoe')">
+          PESTAÑA 1: CANAL ZOE (ASISTENTE)
+        </button>
+        <button id="tabDashControl" type="button" class="portal-tab hidden" onclick="switchDashTab('control')">
+          PESTAÑA 2: CONTROL DEL TITULAR (5 LISTAS)
+        </button>
       </div>
 
-      <div class="box">
+      <!-- PESTAÑA 1: CANAL ZOE (SOLA Y AMPLIA) -->
+      <div id="panelDashZoe" class="box">
         <div class="chat-header">
           <div>
             <h3 style="margin-bottom:2px;">Canal Zoe — Asistente y Bitácora (Retención 72 horas)</h3>
@@ -447,6 +411,54 @@
 
         <div id="chatDiag" class="diag-box hidden"></div>
       </div>
+
+      <!-- PESTAÑA 2: CONTROL DEL TITULAR (APARTE, SIN ZOE DEBAJO) -->
+      <div id="panelDashControl" class="box hidden">
+        <h3>Control del Titular — 5 Listas en Acordeón (ON / OFF)</h3>
+        <p style="font-size:0.84rem; color:var(--muted); margin-top:-6px;">
+          Haz clic en cada lista para desplegar sus expedientes y activar o suspender el acceso en tiempo real.
+        </p>
+
+        <details class="acc" open>
+          <summary>
+            <span>1. Todos los Usuarios Registrados</span>
+            <span id="cntAll" class="badge badge-mode">0</span>
+          </summary>
+          <div id="listAll" class="acc-body"></div>
+        </details>
+
+        <details class="acc">
+          <summary>
+            <span>2. Usuarios Exonerados (Nivel Premium Pro)</span>
+            <span id="cntExon" class="badge badge-on">0</span>
+          </summary>
+          <div id="listExon" class="acc-body"></div>
+        </details>
+
+        <details class="acc">
+          <summary>
+            <span>3. Usuarios Activos (Estado ON)</span>
+            <span id="cntOn" class="badge badge-on">0</span>
+          </summary>
+          <div id="listOn" class="acc-body"></div>
+        </details>
+
+        <details class="acc">
+          <summary>
+            <span>4. Usuarios Suspendidos (Estado OFF)</span>
+            <span id="cntOff" class="badge badge-off">0</span>
+          </summary>
+          <div id="listOff" class="acc-body"></div>
+        </details>
+
+        <details class="acc">
+          <summary>
+            <span>5. Pendientes de Primera Clave</span>
+            <span id="cntPending" class="badge badge-mode">0</span>
+          </summary>
+          <div id="listPending" class="acc-body"></div>
+        </details>
+      </div>
     </div>
   </div>
 
@@ -469,6 +481,17 @@
     let recognition = null;
     let isDictating = false;
     let localMessages = [];
+
+    function switchDashTab(tab) {
+      const isZoe = tab === "zoe";
+      document.getElementById("panelDashZoe").classList.toggle("hidden", !isZoe);
+      document.getElementById("panelDashControl").classList.toggle("hidden", isZoe);
+      document.getElementById("tabDashZoe").className = isZoe ? "portal-tab active-register" : "portal-tab";
+      document.getElementById("tabDashControl").className = !isZoe ? "portal-tab active-login" : "portal-tab";
+      if (!isZoe && currentUser && currentUser.cedula === OWNER_CEDULA) {
+        loadAllUsers();
+      }
+    }
 
     function togglePassVisibility(inputId, btn) {
       const el = document.getElementById(inputId);
@@ -619,38 +642,30 @@
         showAuthAlert("Escribe un número de cédula válido.", "err");
         return;
       }
-
       if (!recognizedLoginUser || recognizedLoginUser.cedula !== ced) {
         await onCedulaLookup("login");
       }
-
       if (!recognizedLoginUser || recognizedLoginUser.cedula !== ced) {
         showAuthAlert(`No se encontró la cédula ${ced} en zoe_users.`, "err");
         return;
       }
-
       if (!terms) {
         showAuthAlert("Marca la casilla de Términos y Condiciones para entrar.", "err");
         return;
       }
-
       if (!recognizedLoginUser.password_set || !recognizedLoginUser.password_hash) {
         showAuthAlert("Este usuario aún no tiene clave registrada. Ve al Portal 2: Registro de Usuario.", "err");
         return;
       }
-
       if (!pass) {
         showAuthAlert("Escribe tu clave registrada antes de entrar.", "err");
         return;
       }
-
       if (btoa(pass) !== recognizedLoginUser.password_hash) {
         showAuthAlert("Clave incorrecta. Usa el botón 'Ver' para revisar lo que escribiste.", "err");
         return;
       }
-
       if (!validateOwner8Only(ced, "login8Code")) return;
-
       if (!recognizedLoginUser.enabled && ced !== OWNER_CEDULA) {
         showAuthAlert("Tu acceso está actualmente en estado OFF.", "err");
         return;
@@ -690,16 +705,13 @@
         showAuthAlert("Escribe un número de cédula válido.", "err");
         return;
       }
-
       if (!recognizedRegUser || recognizedRegUser.cedula !== ced) {
         await onCedulaLookup("register");
       }
-
       if (!recognizedRegUser || recognizedRegUser.cedula !== ced) {
         showAuthAlert(`No se encontró la cédula ${ced} en zoe_users.`, "err");
         return;
       }
-
       if (!terms) {
         showAuthAlert("Debes aceptar los Términos y Condiciones para continuar.", "err");
         return;
@@ -755,13 +767,16 @@
       document.getElementById("dashRoleBadge").textContent =
         `${currentUser.role_title || "Usuario"} — ${currentUser.approved_mode || "Premium Pro"}`;
 
-      if (currentUser.cedula === OWNER_CEDULA) {
-        document.getElementById("ownerAccordionSection").classList.remove("hidden");
+      const isOwner = currentUser.cedula === OWNER_CEDULA;
+      const tabCtrl = document.getElementById("tabDashControl");
+      tabCtrl.classList.toggle("hidden", !isOwner);
+      document.getElementById("dashTabsBar").style.gridTemplateColumns = isOwner ? "1fr 1fr" : "1fr";
+
+      if (isOwner) {
         await loadAllUsers();
-      } else {
-        document.getElementById("ownerAccordionSection").classList.add("hidden");
       }
 
+      switchDashTab("zoe");
       await purgeOldMessages();
       await loadMessages();
     }
@@ -1020,7 +1035,7 @@
       if (clean.includes("hola") || clean.includes("zoe") || clean.includes("prueba")) {
         return `¡Aquí estoy, ${currentUser ? currentUser.full_name : "Titular"}! El canal de Zoe está activo y respondiendo en vivo.`;
       }
-      return `Zoe recibió: "${userText}". Cuando vuelvas de tu descanso y turno, seguimos ajustando y puliendo el sistema.`;
+      return `Zoe recibió: "${userText}".`;
     }
 
     async function purgeOldMessages() {
@@ -1091,10 +1106,10 @@
 
     function escapeHtml(str) {
       return String(str)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
+        .replace(/&/g, "&")
+        .replace(/</g, "<")
+        .replace(/>/g, ">")
+        .replace(/"/g, """);
     }
 
     async function sendMessageNow() {
@@ -1134,15 +1149,14 @@
       localMessages.push(userMsg, zoeMsg);
       renderMessages(localMessages);
 
-      const payload = {
+      const { error } = await sb.from("zoe_messages").insert({
         sender_cedula: currentUser.cedula,
         sender_name: currentUser.full_name,
         content: userMsg.content
-      };
+      });
 
-      const { error } = await sb.from("zoe_messages").insert(payload);
       if (error) {
-        setDiag("Mensaje mostrado en pantalla. Aviso de Supabase al guardar en zoe_messages: " + error.message);
+        setDiag("Aviso de Supabase al guardar en zoe_messages: " + error.message);
         return;
       }
 
@@ -1152,7 +1166,7 @@
         content: zoeMsg.content
       });
 
-      setDiag("Mensaje enviado y respondido por Zoe.");
+      setDiag("Mensaje guardado en Supabase y respondido por Zoe.");
     }
 
     function buildExportText() {
